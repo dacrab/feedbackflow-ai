@@ -17,7 +17,7 @@ Point FeedbackFlow at a repo and it gathers the open issues into one inbox. Add 
 
 ## Running it
 
-The app needs Bun, Doppler, a Neon Postgres database, and a Clerk application.
+The app needs Bun, Doppler, and a Neon Postgres database. Sign-in is email + password through Neon Auth, which lives in the same Neon project.
 
 ```bash
 bun install
@@ -26,7 +26,7 @@ bun db:migrate
 bun dev
 ```
 
-It runs at [localhost:3000](http://localhost:3000). In Doppler or `.env.local`, set `DATABASE_URL`, the Clerk keys, and an `ENCRYPTION_KEY` from `openssl rand -hex 32`.
+It runs at [localhost:3000](http://localhost:3000). In Doppler or `.env.local`, set `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (from `openssl rand -base64 32`), and an `ENCRYPTION_KEY` (from `openssl rand -hex 32`).
 
 ## Handy to know
 
@@ -35,4 +35,4 @@ It runs at [localhost:3000](http://localhost:3000). In Doppler or `.env.local`, 
 - A daily sync keeps things fresh, and "Sync now" runs one immediately.
 - Slack is the only notification channel right now.
 
-Under the hood: Next.js, Neon Postgres, Drizzle, Clerk, and the Vercel AI SDK. MIT licensed.
+Under the hood: Next.js, Neon Postgres, Neon Auth, Drizzle, and the Vercel AI SDK. MIT licensed.

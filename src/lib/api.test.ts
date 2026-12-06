@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const authMock = vi.fn();
-vi.mock("@clerk/nextjs/server", () => ({ auth: () => authMock() }));
+const sessionMock = vi.fn();
+vi.mock("@/lib/auth", () => ({ auth: { getSession: () => sessionMock() } }));
 
-const rows = vi.fn();
-vi.mock("@/db/client", () => ({
-  db: { select: () => ({ from: () => ({ where: () => ({ limit: rows }) }) }) },
+// Identity is Neon Auth's; the app mirrors it into its own row.
+vi.mock("@/lib/services/user-service", () => ({
+  ensureUserProfile: (u: unknown) => u,
 }));
 
 const rateLimit = vi.fn();
@@ -57,19 +57,12 @@ describe("requireCron", () => {
 
 describe("getServerSession", () => {
   it("returns null when unauthenticated", async () => {
-    authMock.mockResolvedValue({ userId: null });
+    sessionMock.mockResolvedValue({ data: null });
     expect(await getServerSession()).toBeNull();
   });
 
-  it("throws a provisioning error when the user row has not landed", async () => {
-    authMock.mockResolvedValue({ userId: "u1" });
-    rows.mockResolvedValue([]);
-    await expect(getServerSession()).rejects.toThrow(/being provisioned/);
-  });
-
-  it("returns the user when the row exists", async () => {
-    authMock.mockResolvedValue({ userId: "u1" });
-    rows.mockResolvedValue([{ email: "a@b.c", name: "A" }]);
+  it("returns the mirrored user behind the session cookie", async () => {
+    sessionMock.mockResolvedValue({ data: { user: { id: "u1", email: "a@b.c", name: "A" } } });
     expect(await getServerSession()).toEqual({
       user: { id: "u1", email: "a@b.c", name: "A" },
     });
@@ -78,19 +71,12 @@ describe("getServerSession", () => {
 
 describe("requireAuth", () => {
   it("throws UnauthorizedError when there is no session", async () => {
-    authMock.mockResolvedValue({ userId: null });
+    sessionMock.mockResolvedValue({ data: null });
     await expect(requireAuth()).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
-  it("propagates a provisioning failure as-is, not as an auth failure", async () => {
-    authMock.mockResolvedValue({ userId: "u1" });
-    rows.mockResolvedValue([]);
-    await expect(requireAuth()).rejects.toThrow(/being provisioned/);
-  });
-
   it("returns the id when signed in", async () => {
-    authMock.mockResolvedValue({ userId: "u1" });
-    rows.mockResolvedValue([{ email: "a@b.c", name: "A" }]);
+    sessionMock.mockResolvedValue({ data: { user: { id: "u1", email: "a@b.c", name: "A" } } });
     await expect(requireAuth()).resolves.toBe("u1");
   });
 });

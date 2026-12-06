@@ -1,14 +1,11 @@
 import "server-only";
 
-import { auth } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { cache } from "react";
-import { db } from "@/db/client";
-import { user } from "@/db/schema";
-import { PROVISIONING_MESSAGE } from "@/lib/constants";
+import { auth } from "@/lib/auth";
 import { timingSafeEqual } from "@/lib/crypto";
 import { type RateLimitConfig, rateLimit } from "@/lib/rate-limit";
+import { ensureUserProfile } from "@/lib/services/user-service";
 
 // Typed so handlers can tell an auth failure from a DB error.
 export class UnauthorizedError extends Error {
@@ -23,15 +20,12 @@ export function jsonError(message: string, status: number, headers?: HeadersInit
 }
 
 export const getServerSession = cache(async () => {
-  const { userId } = await auth();
-  if (!userId) return null;
-  const [row] = await db
-    .select({ email: user.email, name: user.name })
-    .from(user)
-    .where(eq(user.id, userId))
-    .limit(1);
-  if (!row) throw new Error(PROVISIONING_MESSAGE);
-  return { user: { id: userId, email: row.email, name: row.name } };
+  // Neon Auth validates the session cookie and refreshes it when needed; an
+  // expired or revoked session resolves to null here.
+  const { data } = await auth.getSession();
+  if (!data?.user) return null;
+  // The provider owns identity, this app owns the row its data points at.
+  return { user: await ensureUserProfile(data.user) };
 });
 
 export async function requireAuth(): Promise<string> {

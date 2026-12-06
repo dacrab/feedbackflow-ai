@@ -6,16 +6,10 @@
  *  parameter whose value must never change) or by the GitHub User-Agent token. */
 export const APP_NAME = "FeedbackFlow";
 
-/** Thrown when a user row is missing. The protected error boundary compares the
- *  message verbatim to render a retry instead of a crash, so producer and
- *  reader cannot drift apart. */
-export const PROVISIONING_MESSAGE = "account is being provisioned — please try again in a moment";
-
 /** Server-side redirect targets. JSX links stay literal: a wrong one is visible
- *  immediately, while a wrong redirect silently bounces users to Clerk's hosted
- *  portal or lands a 404 after logout. */
+ *  immediately, while a wrong redirect silently bounces a signed-in user back to
+ *  the login form or lands a 404 after logout. */
 export const LOGIN_PATH = "/login";
-export const SIGNUP_PATH = "/signup";
 
 /** One failure string for the sync surface: /api/sync and the ingest loop both
  *  report the same class of error, so they must not tell the user different
@@ -54,4 +48,7 @@ export const RATE_LIMITS = {
   llm: { maxRequests: 15, windowMs: MINUTE_MS },
   sync: { maxRequests: 5, windowMs: MINUTE_MS },
   cron: { maxRequests: 10, windowMs: MINUTE_MS },
+  // Keyed on the email address, so this is also what stops a password-spray
+  // against a single account.
+  auth: { maxRequests: 10, windowMs: MINUTE_MS },
 } as const;
