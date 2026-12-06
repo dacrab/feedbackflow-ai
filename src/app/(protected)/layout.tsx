@@ -10,7 +10,7 @@ import { LOGIN_PATH, SIDEBAR_COLLAPSED_COOKIE } from "@/lib/constants";
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession();
   if (!session?.user?.id) redirect(LOGIN_PATH);
-  const email = session.user.email ?? "";
+  const email = session.user.email;
   const initialCollapsed = (await cookies()).get(SIDEBAR_COLLAPSED_COOKIE)?.value === "true";
 
   return (

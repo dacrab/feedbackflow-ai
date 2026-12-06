@@ -10,12 +10,20 @@ export default defineConfig({
     alias: {
       "@": resolve(root, "src"),
       "server-only": resolve(root, "vitest.server-only.ts"),
+      // Next ships next/headers.js but leaves it out of its package exports, so
+      // node resolution refuses the subpath. The auth SDK imports it on every
+      // render path, which would otherwise break any test that loads a server
+      // module transitively.
+      "next/headers": resolve(root, "node_modules/next/headers.js"),
     },
   },
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // Node externalizes node_modules by default, which would resolve the auth
+    // SDK's `next/headers` import outside Vite and bypass the alias above.
+    server: { deps: { inline: ["@neon/auth"] } },
     // A stray .only would silently skip the rest of the suite in CI.
     allowOnly: false,
     coverage: {
