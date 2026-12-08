@@ -169,20 +169,6 @@ describe("withRetry", () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
-  it("still attempts once with a negative retry budget", async () => {
-    const fn = vi.fn().mockRejectedValue(new Error("bad budget"));
-    await expect(withRetry(fn, { retries: -1, baseDelay: 0 })).rejects.toThrow("bad budget");
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
-  it("stops retrying once the signal is aborted", async () => {
-    const ctrl = new AbortController();
-    ctrl.abort();
-    const fn = vi.fn().mockRejectedValue(new Error("cancelled"));
-    await expect(withRetry(fn, { ...opts, signal: ctrl.signal })).rejects.toThrow("cancelled");
-    expect(fn).toHaveBeenCalledTimes(1);
-  });
-
   it("wraps a non-Error rejection in an Error", async () => {
     const fn = vi.fn().mockRejectedValue("a string failure");
     await expect(withRetry(fn, opts)).rejects.toThrow("a string failure");

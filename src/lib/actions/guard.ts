@@ -5,8 +5,9 @@ import { requireAuth } from "@/lib/api";
 import { RATE_LIMITS } from "@/lib/constants";
 import { rateLimit } from "@/lib/rate-limit";
 
-const UNIQUE_LOCAL_V6 = /^f[cd][0-9a-f]{2}:/;
+const PRIVATE_V6 = /^(::1$|::$|f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)/;
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const MAPPED_V4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/;
 
 /** Authenticates and charges the rate limit, before any database work. */
 export async function requireUser() {
@@ -17,41 +18,46 @@ export async function requireUser() {
   return userId;
 }
 
-/** Blocks loopback, RFC1918, unique-local and cloud-metadata targets, so a
- *  stored webhook URL can never be used to reach internal infrastructure.
- *  Exported for tests: a regression here is a silent SSRF hole. */
+function isPrivateV4(a: number, b: number): boolean {
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254)
+  );
+}
+
+/** Blocks loopback, RFC1918, link-local, unique-local and cloud-metadata
+ *  targets, so a stored webhook URL cannot reach internal infrastructure. */
 export function isPrivateHost(hostname: string): boolean {
   const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal"))
     return true;
-  if (host === "::1" || host === "0.0.0.0") return true;
-  if (UNIQUE_LOCAL_V6.test(host)) return true; // unique local
+  if (PRIVATE_V6.test(host)) return true;
+
+  const mapped = MAPPED_V4.exec(host)?.[1];
+  if (mapped) {
+    const [a = 0, b = 0] = mapped.split(".").map(Number);
+    return isPrivateV4(a, b);
+  }
+
   const v4 = IPV4.exec(host);
   if (!v4) return false;
   const [a = 0, b = 0] = v4.slice(1).map(Number);
-  if (a === 0 || a === 10 || a === 127) return true;
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && b === 168) return true;
-  if (a === 169 && b === 254) return true; // link-local
-  return false;
+  return isPrivateV4(a, b);
 }
 
-/** Postgres unique_violation. Drizzle wraps driver failures in
- *  DrizzleQueryError, which puts the pg code on `cause`, so the whole chain
- *  has to be walked or the friendly message never appears. Depth-bounded so a
- *  pathological cause cycle cannot hang the check. */
-const MAX_CAUSE_DEPTH = 5;
-
+/** Drizzle puts the pg code on `cause` when it wraps a driver error. */
 export function isUniqueViolation(err: unknown): boolean {
-  for (
-    let e: unknown = err, depth = 0;
-    e && depth < MAX_CAUSE_DEPTH;
-    e = (e as { cause?: unknown }).cause, depth++
-  ) {
-    if (typeof e === "object" && "code" in e && (e as { code?: string }).code === "23505")
-      return true;
-  }
-  return false;
+  const code = (e: unknown) =>
+    typeof e === "object" && e !== null && "code" in e ? (e as { code?: string }).code : undefined;
+  const cause = (e: unknown) =>
+    typeof e === "object" && e !== null && "cause" in e
+      ? (e as { cause?: unknown }).cause
+      : undefined;
+  return code(err) === "23505" || code(cause(err)) === "23505";
 }
 
 /** Bounds the plaintext of any stored credential (LLM key, GitHub token);

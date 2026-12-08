@@ -3,8 +3,7 @@ import Link from "next/link";
 import type { FeedbackStatus, Sentiment } from "@/lib/types";
 import { cn, sentimentColor, sevColor, sevLabel, TONE } from "@/lib/utils";
 
-/** One entry per triage state: the read-only badge and the bulk-action chip
- *  are the same hue, and adding a status means touching exactly one line. */
+/** Hue and chip class per triage state beyond "New". */
 const statusStyles: Record<Exclude<FeedbackStatus, "New">, { text: string; chip: string }> = {
   Acknowledged: { text: TONE.info, chip: "bg-info/10 text-info hover:bg-info/20" },
   Actioned: { text: TONE.accent, chip: "bg-accent/10 text-accent hover:bg-accent/20" },

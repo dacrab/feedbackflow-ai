@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Button, Input, Muted, PageHeader } from "@/components/ui/ui";
 import { authClient } from "@/lib/auth-client";
 import { useAction } from "@/lib/use-action";
@@ -13,17 +12,16 @@ const AFTER_AUTH_PATH = "/dashboard";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
   const { run, pending } = useAction();
 
-  function submit(event: React.FormEvent) {
+  function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get("email") ?? "");
+    const password = String(data.get("password") ?? "");
+    const name = String(data.get("name") ?? "");
+
     run(async () => {
-      // The SDK returns a refused request in `error` and throws on transport
-      // failures, so the response is checked before the page is allowed to move
-      // on either way.
       const { error } = isSignup
         ? await authClient.signUp.email({
             email,
@@ -44,14 +42,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {isSignup && (
           <label htmlFor="auth-name" className="block space-y-1">
             <Muted className="text-xs">name (optional)</Muted>
-            <Input
-              id="auth-name"
-              name="name"
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="your name"
-            />
+            <Input id="auth-name" name="name" autoComplete="name" placeholder="your name" />
           </label>
         )}
 
@@ -63,8 +54,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             type="email"
             autoComplete="email"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
           />
         </label>
@@ -77,9 +66,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             type="password"
             autoComplete={isSignup ? "new-password" : "current-password"}
             required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            minLength={isSignup ? 8 : undefined}
             placeholder={isSignup ? "at least 8 characters" : "your password"}
           />
         </label>
@@ -91,7 +78,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           className="w-full justify-center"
           isLoading={pending}
           loadingText={isSignup ? "creating account" : "signing in"}
-          disabled={!email || password.length < 8}
         >
           {isSignup ? "create account" : "sign in"}
         </Button>

@@ -2,6 +2,7 @@ import {
   IconArrowRight,
   IconBolt,
   IconBrandGithub,
+  IconBrandSlack,
   IconChartBar,
   IconFilter,
   IconMoodSmile,
@@ -80,28 +81,11 @@ function Cta({
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden pt-28 pb-4">
-      <div className="absolute inset-0 bg-[size:4rem_4rem] bg-[linear-gradient(to_right,var(--color-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-border)_1px,transparent_1px)] opacity-40" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,var(--color-background)_70%)]" />
-
-      <div className="relative mx-auto max-w-6xl px-6 pt-12 pb-20">
-        <div className="animate-fade-up mx-auto max-w-3xl text-center [animation-fill-mode:both]">
-          <div className="border-border bg-card text-muted-foreground mb-8 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-green-500" />
-            </span>
-            free tier via OpenRouter — no credit card needed
-          </div>
-
+    <section className="pt-28 pb-4">
+      <div className="mx-auto max-w-6xl px-6 pt-12 pb-20">
+        <div className="mx-auto max-w-3xl text-center">
           <h1 className="text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-            Your feedback,
-            <br />
-            <span className="from-chart-1 to-chart-2 bg-gradient-to-r bg-clip-text text-transparent">
-              analyzed &amp; triaged
-            </span>
-            <br />
-            automatically.
+            Your feedback, analyzed and triaged automatically.
           </h1>
 
           <p className="text-muted-foreground mx-auto mt-6 max-w-xl text-base leading-relaxed sm:text-lg">
@@ -111,7 +95,7 @@ export function Hero() {
 
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Cta href="/signup" className="w-full sm:w-auto">
-              start for free <IconArrowRight className="size-4" />
+              get started <IconArrowRight className="size-4" />
             </Cta>
             <ExternalLink
               href={GITHUB_URL}
@@ -121,10 +105,6 @@ export function Hero() {
               view on GitHub
             </ExternalLink>
           </div>
-
-          <Muted className="mt-4 block">
-            No credit card · Setup in 2 minutes · Works with any GitHub repo
-          </Muted>
         </div>
       </div>
     </section>
@@ -141,31 +121,31 @@ interface SampleFeedback {
 
 const SAMPLE_FEEDBACK: SampleFeedback[] = [
   {
-    summary: "Build fails with turbopack on monorepo",
+    summary: "Checkout fails when switching plans mid-cycle",
     sentiment: "negative",
     severity: 5,
-    topics: ["bug", "turbopack"],
+    topics: ["bug", "billing"],
     time: "2h",
   },
   {
-    summary: "Request: partial prerendering in pages router",
+    summary: "Please add a CSV export for the inbox",
     sentiment: "neutral",
     severity: 2,
     topics: ["feature-request"],
     time: "5h",
   },
   {
-    summary: "Amazing DX improvements in v15.1 release",
+    summary: "Love the new severity filters",
     sentiment: "positive",
     severity: 1,
-    topics: ["praise", "dx"],
+    topics: ["praise"],
     time: "8h",
   },
   {
-    summary: "Memory leak in dev server after repeated HMR",
+    summary: "Login loop after password reset",
     sentiment: "negative",
     severity: 4,
-    topics: ["bug", "performance"],
+    topics: ["bug", "auth"],
     time: "1d",
   },
 ];
@@ -261,14 +241,13 @@ const FEATURES: Feature[] = [
     desc: "All data is scoped to your account. Every query is filtered by your user id for complete separation.",
   },
   {
-    icon: IconBrandGithub,
+    icon: IconBrandSlack,
     title: "Slack alerts",
-    desc: "Get notified instantly when high-severity feedback lands. Configure per-source thresholds.",
+    desc: "Get a ping when an item passes your severity threshold. Set the webhook and threshold in Settings.",
   },
 ];
 
 function FeatureCard({ icon: Icon, title, desc }: Feature) {
-  // Not `Card`, which renders a `// title` eyebrow this surface does not have.
   return (
     <div className="border-border bg-card hover:border-muted-foreground/30 rounded border p-5 transition-colors">
       <div className="bg-muted/60 text-muted-foreground mb-3 flex size-8 items-center justify-center rounded">
@@ -286,11 +265,9 @@ export function Features() {
       <div className="mx-auto max-w-6xl px-6">
         <div className="mb-12 max-w-2xl">
           <Eyebrow className="mb-2">capabilities</Eyebrow>
-          <h2 className="text-3xl font-semibold tracking-tight">
-            Everything to go from noise to signal
-          </h2>
+          <h2 className="text-3xl font-semibold tracking-tight">From issues to a triaged inbox</h2>
           <p className="text-muted-foreground mt-3">
-            One tool to ingest, analyze, and act on all your public feedback.
+            Connect a repo, add an LLM key, and decide what deserves attention.
           </p>
         </div>
 
@@ -308,18 +285,15 @@ export function FinalCta() {
   return (
     <section className="border-border border-t py-20">
       <div className="mx-auto max-w-6xl px-6 text-center">
-        <h2 className="text-3xl font-semibold tracking-tight">
-          Stop reading every issue manually.
-        </h2>
+        <h2 className="text-3xl font-semibold tracking-tight">Ready to triage your inbox?</h2>
         <p className="text-muted-foreground mx-auto mt-4 max-w-md">
-          Let AI handle the triage. You handle the decisions.
+          Create an account, connect a GitHub repo, and add your LLM key.
         </p>
         <div className="mt-8">
           <Cta href="/signup">
-            get started free <IconArrowRight className="size-4" />
+            get started <IconArrowRight className="size-4" />
           </Cta>
         </div>
-        <Muted className="mt-3 block">Free tier available · No credit card required</Muted>
       </div>
     </section>
   );
@@ -339,7 +313,6 @@ export function SiteFooter() {
           <ExternalLink href={GITHUB_URL} className="hover:text-foreground no-underline">
             GitHub
           </ExternalLink>
-          <span>next.js · neon · openrouter · vercel</span>
         </div>
       </div>
     </footer>

@@ -42,28 +42,18 @@ interface ItemOutcome {
   fatal: boolean;
 }
 
-/** Classify a provider failure. Our own limiter's message matches
- *  FATAL_LLM_ERROR, which would report a self-inflicted, 60s-retryable throttle
- *  as a permanent provider rejection. Provider text can also embed the prompt
- *  and raw response, so the client only ever gets an allow-listed reason. */
+/** Provider error text can embed the prompt, so the client gets a fixed reason. */
 function classify(err: unknown, itemId: string, onProgress: OnProgress): boolean {
   const throttled = err instanceof ThrottledError;
-  // Our own limiter firing is expected backpressure, not an incident worth
-  // paging on; only genuine provider failures go to Sentry.
   if (!throttled) {
     Sentry.captureException(err, { extra: { context: "ingest-analyze", itemId } });
   }
   const fatal = !throttled && FATAL_LLM_ERROR.test(String(err));
-  onProgress("analysis_error", `failed: ${failureReason(throttled, fatal)}`);
+  let reason = "provider error";
+  if (throttled) reason = "rate limit reached";
+  else if (fatal) reason = "provider rejected the request";
+  onProgress("analysis_error", `failed: ${reason}`);
   return fatal;
-}
-
-/** The client only ever sees an allow-listed reason, so the three failure
- *  cases are named here rather than nested at the call site. */
-function failureReason(throttled: boolean, fatal: boolean): string {
-  if (throttled) return "rate limit reached";
-  if (fatal) return "provider rejected the request";
-  return "provider error";
 }
 
 interface AnalyzeContext {
@@ -103,17 +93,12 @@ export interface AnalyzeRequest {
   signal: AbortSignal | undefined;
 }
 
-/** Analysis is best-effort; without an emitter there is nothing to report. */
-function ignoreProgress() {
-  // no emitter supplied
-}
-
 export async function analyzeAndStore(
   items: { id: string; rawContent: string }[],
   req: AnalyzeRequest,
 ): Promise<AnalyzeResult> {
   const { userId, llmOpts, emit, signal } = req;
-  const onProgress = emit ?? ignoreProgress;
+  const onProgress = emit ?? (() => undefined);
 
   // Bail out once rather than repeating the same failure for every item.
   if (!llmOpts) {

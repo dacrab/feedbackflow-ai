@@ -33,7 +33,7 @@ describe("LLMSettingsCard", () => {
 
   it("shows key saved indicator when configured", () => {
     render(<LLMSettingsCard initialProvider="openai" initialModel="gpt-5.4-nano" hasKey={true} />);
-    expect(screen.getByText("● key saved")).toBeInTheDocument();
+    expect(screen.getByText("key saved")).toBeInTheDocument();
   });
 
   it("shows active model in status row", () => {

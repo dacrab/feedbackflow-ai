@@ -24,6 +24,7 @@ const DIGEST_MAX_ROWS = 20;
 
 // Slack rejects payloads over ~4000 characters; stay well under that.
 const SLACK_MAX_TEXT = 3500;
+const TRUNCATED_SUFFIX = "\n…truncated";
 // A stalled webhook would otherwise hold the cron request open past its budget.
 const SLACK_TIMEOUT_MS = 10_000;
 
@@ -116,7 +117,10 @@ export async function sendDailyDigest(
     `🔥 *Daily Digest* — ${total} items in last ${DIGEST_WINDOW_HOURS}h, top ${topRows.length} high severity`,
     ...topRows.map((a) => `• [sev ${a.severityScore}] ${slackEscape(a.summary)}`),
   ].join("\n");
-  const text = body.length > SLACK_MAX_TEXT ? `${body.slice(0, SLACK_MAX_TEXT)}\n…truncated` : body;
+  const text =
+    body.length > SLACK_MAX_TEXT
+      ? `${body.slice(0, SLACK_MAX_TEXT - TRUNCATED_SUFFIX.length)}${TRUNCATED_SUFFIX}`
+      : body;
 
   await Promise.all(webhooks.map(({ url }) => notifySlack(text, url)));
 

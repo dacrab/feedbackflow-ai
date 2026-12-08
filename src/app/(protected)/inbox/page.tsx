@@ -6,7 +6,6 @@ import { MAX_SEARCH_TERM_LENGTH } from "@/lib/constants";
 import { getFeedbackItems } from "@/lib/services/feedback-service";
 import {
   FEEDBACK_STATUS_OPTIONS,
-  INBOX_SORT_LABELS,
   INBOX_SORT_OPTIONS,
   type InboxSort,
   SENTIMENT_OPTIONS,
@@ -14,6 +13,12 @@ import {
 import { InboxList } from "./inbox-list";
 
 const PAGE_SIZE = 20;
+
+const SORT_LABELS: Record<InboxSort, string> = {
+  created_desc: "newest",
+  severity_desc: "severity ↓",
+  severity_asc: "severity ↑",
+};
 
 const SearchParamsSchema = z.object({
   sentiment: z.enum(SENTIMENT_OPTIONS).optional(),
@@ -52,7 +57,6 @@ function Pager({
   );
 }
 
-/** Per-param, so one invalid value cannot discard every other filter. */
 function parseInboxParams(raw: Record<string, string | string[] | undefined>) {
   const shape = SearchParamsSchema.shape;
   const pick = <K extends keyof SearchParams>(key: K): SearchParams[K] => {
@@ -100,7 +104,6 @@ export default async function InboxPage({
   // returns nothing; only then is a second read worth paying for.
   const { items } = currentPage === page ? requested : await load(currentPage);
 
-  // Built from validated values, so a rejected param is not carried forward.
   function pageUrl(target: number) {
     const params = new URLSearchParams();
     for (const key of FILTER_KEYS) {
@@ -152,7 +155,7 @@ export default async function InboxPage({
         <Select aria-label="sort order" name="sort" defaultValue={sort}>
           {INBOX_SORT_OPTIONS.map((s) => (
             <option key={s} value={s}>
-              {INBOX_SORT_LABELS[s]}
+              {SORT_LABELS[s]}
             </option>
           ))}
         </Select>

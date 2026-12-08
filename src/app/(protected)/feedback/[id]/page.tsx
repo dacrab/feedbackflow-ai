@@ -13,30 +13,31 @@ import StatusChanger from "./status-changer";
 /** Browser-tab length; a long summary is truncated to keep the title usable. */
 const TITLE_MAX_LENGTH = 60;
 
+async function loadItem(rawId: string) {
+  const userId = await requireAuth();
+  const parsed = uuidSchema.safeParse(rawId);
+  if (!parsed.success) return null;
+  return getFeedbackItem(userId, parsed.data);
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const userId = await requireAuth();
   const { id } = await params;
-  const parsed = uuidSchema.safeParse(id);
-  if (!parsed.success) return { title: "not found" };
-  const item = await getFeedbackItem(userId, parsed.data);
-  const summary = item?.feedback_analyses?.summary;
+  const item = await loadItem(id);
+  const summary = item?.analysis?.summary;
   return { title: summary ? summary.slice(0, TITLE_MAX_LENGTH) : "feedback" };
 }
 
 export default async function FeedbackDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const userId = await requireAuth();
   const { id } = await params;
-  const parsedId = uuidSchema.safeParse(id);
-  if (!parsedId.success) notFound();
-  const item = await getFeedbackItem(userId, parsedId.data);
+  const item = await loadItem(id);
   if (!item) notFound();
 
-  const a = item.feedback_analyses;
-  const created = formatDateUTC(item.created_at);
+  const a = item.analysis;
+  const created = formatDateUTC(item.createdAt);
   const topics = a?.topics ?? [];
 
   return (
@@ -49,14 +50,12 @@ export default async function FeedbackDetailPage({ params }: { params: Promise<{
         back to inbox
       </Link>
 
-      <div className="animate-fade-up grid gap-2 [animation-fill-mode:both] lg:grid-cols-3">
+      <div className="animate-fade-in grid gap-2 lg:grid-cols-3">
         <div className="space-y-2 lg:col-span-2">
           <Card title="summary">
             <div className="flex items-start justify-between gap-4">
               <h1 className="text-base leading-snug font-medium">{a?.summary || "no summary"}</h1>
-              {/* Sole owner of the status widget, so it cannot disagree with a
-                  read-only copy until revalidation lands. */}
-              <StatusChanger id={item.id} initial={a?.status ?? "New"} />
+              <StatusChanger key={item.id} id={item.id} initial={a?.status ?? "New"} />
             </div>
             <Muted suppressHydrationWarning>{created}</Muted>
             {topics.length > 0 && (
@@ -70,7 +69,7 @@ export default async function FeedbackDetailPage({ params }: { params: Promise<{
 
           <Card title="raw content">
             <pre className="border-border bg-muted/20 text-foreground/80 max-h-96 overflow-auto rounded border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
-              {item.raw_content || "no content"}
+              {item.rawContent || "no content"}
             </pre>
           </Card>
         </div>
@@ -86,9 +85,9 @@ export default async function FeedbackDetailPage({ params }: { params: Promise<{
                 </KeyValue>
                 <KeyValue label="severity">
                   <span
-                    className={`text-2xl leading-none font-medium ${sevColor(a.severity_score)}`}
+                    className={`text-2xl leading-none font-medium ${sevColor(a.severityScore)}`}
                   >
-                    {a.severity_score}
+                    {a.severityScore}
                     <span className="text-muted-foreground text-sm font-normal">
                       /{MAX_SEVERITY}
                     </span>

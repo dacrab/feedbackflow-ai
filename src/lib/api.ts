@@ -7,7 +7,6 @@ import { timingSafeEqual } from "@/lib/crypto";
 import { type RateLimitConfig, rateLimit } from "@/lib/rate-limit";
 import { ensureUserProfile } from "@/lib/services/user-service";
 
-// Typed so handlers can tell an auth failure from a DB error.
 export class UnauthorizedError extends Error {
   constructor() {
     super("unauthorized");
@@ -20,26 +19,24 @@ export function jsonError(message: string, status: number, headers?: HeadersInit
 }
 
 export const getServerSession = cache(async () => {
-  // Neon Auth validates the session cookie and refreshes it when needed; an
-  // expired or revoked session resolves to null here.
   const { data } = await auth.getSession();
   if (!data?.user) return null;
-  // The provider owns identity, this app owns the row its data points at.
   return { user: await ensureUserProfile(data.user) };
 });
 
-export async function requireAuth(): Promise<string> {
+export async function requireSession() {
   const session = await getServerSession();
   if (!session?.user.id) throw new UnauthorizedError();
-  return session.user.id;
+  return session;
 }
 
-/** Returns a 401 response when the caller is not the cron scheduler. Only the
- *  bearer scheme Vercel sends exists: a second header scheme would be a second
- *  secret to rotate and a second place to get the comparison wrong. */
+export async function requireAuth(): Promise<string> {
+  const { user } = await requireSession();
+  return user.id;
+}
+
+/** Fails closed so a missing secret cannot leave the cron endpoints open. */
 export function requireCron(req: Request): Response | undefined {
-  // Fails closed, so an authenticated user cannot trigger a platform-wide
-  // ingest/digest, and a misconfigured deploy cannot silently run open.
   const cronSecret = process.env["CRON_SECRET"];
   const authHeader = req.headers.get("authorization");
   if (
@@ -52,8 +49,7 @@ export function requireCron(req: Request): Response | undefined {
   return jsonError("unauthorized", 401);
 }
 
-/** Keyed on a caller-chosen identity, not a request header: `x-forwarded-for`
- *  is trivially rotated, so trusting it would make the limit meaningless. */
+/** Keyed on a caller-chosen identity, not a spoofable request header. */
 export async function rateLimitResponse(
   identity: string,
   config: RateLimitConfig,

@@ -1,14 +1,5 @@
-import type { LLMProvider } from "@/lib/types";
-
-export interface LLMProviderMeta {
-  id: LLMProvider;
-  label: string;
-  defaultModel: string;
-  models: string[];
-  keyUrl: string;
-}
-
-export const LLM_PROVIDERS: LLMProviderMeta[] = [
+/** Provider metadata is the source of truth for the provider union and schema. */
+export const LLM_PROVIDERS = [
   {
     id: "openrouter",
     label: "OpenRouter (free)",
@@ -54,4 +45,7 @@ export const LLM_PROVIDERS: LLMProviderMeta[] = [
     models: ["claude-haiku-4-5", "claude-sonnet-4-6", "claude-opus-4-8"],
     keyUrl: "https://console.anthropic.com/settings/keys",
   },
-];
+] as const;
+
+export type LLMProvider = (typeof LLM_PROVIDERS)[number]["id"];
+export const LLM_PROVIDER_IDS = LLM_PROVIDERS.map((p) => p.id) as [LLMProvider, ...LLMProvider[]];

@@ -32,7 +32,7 @@ beforeEach(() => {
 
 describe("getSettingsData", () => {
   it("maps the provider, sources, hooks and last run", async () => {
-    settingsRows = [["openai", "gpt-5", "v1:cipher"]];
+    settingsRows = [["openai", "gpt-5", "cipher"]];
     sourceRows = [["s1", "github", { repo: "a/b" }, true, null, "2024-01-01T00:00:00.000Z"]];
     hookRows = [["h1", "slack", { minSeverity: 3 }, true]];
     runRows = [["2024-06-01T00:00:00.000Z", "2024-06-01T00:00:10.000Z", true, null, 10, 4, 4]];
@@ -65,7 +65,7 @@ describe("getSettingsData", () => {
   });
 
   it("nulls an unrecognised provider instead of trusting the column", async () => {
-    settingsRows = [["bogus", "m", "v1:cipher"]];
+    settingsRows = [["bogus", "m", "cipher"]];
 
     const d = await getSettingsData("me");
 

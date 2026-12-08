@@ -4,16 +4,14 @@ import { LLMSettingsCard } from "@/components/settings/llm-settings-card";
 import { NotificationsCard } from "@/components/settings/notifications-card";
 import { SystemHealthCard } from "@/components/settings/system-health-card";
 import { Muted, PageHeader } from "@/components/ui/ui";
-import { getServerSession, requireAuth } from "@/lib/api";
+import { requireSession } from "@/lib/api";
 import { getSettingsData } from "@/lib/services/settings-service";
 
 export const metadata: Metadata = { title: "settings" };
 
 export default async function SettingsPage() {
-  const userId = await requireAuth();
-  // getServerSession is cache()-wrapped, so this is a memo hit.
-  const user = (await getServerSession())?.user;
-  const data = await getSettingsData(userId);
+  const { user } = await requireSession();
+  const data = await getSettingsData(user.id);
 
   return (
     <div className="space-y-6">

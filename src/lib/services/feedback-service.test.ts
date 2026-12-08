@@ -52,18 +52,18 @@ describe("getFeedbackItems", () => {
     expect(items[0]).toEqual({
       id: "f1",
       source: "github",
-      raw_content: "preview",
-      created_at: "2024-06-01T00:00:00.000Z",
-      feedback_analyses: {
+      rawContent: "preview",
+      createdAt: "2024-06-01T00:00:00.000Z",
+      analysis: {
         sentiment: "positive",
         topics: ["billing"],
-        severity_score: 3,
+        severityScore: 3,
         summary: "sum",
         status: "New",
       },
     });
     // A left join with no analysis row must not fabricate one.
-    expect(items[1]?.feedback_analyses).toBeNull();
+    expect(items[1]?.analysis).toBeNull();
   });
 
   it("defaults the total to zero when the count row is absent", async () => {
@@ -115,7 +115,7 @@ describe("getFeedbackItem", () => {
     const item = await getFeedbackItem("me", "f9");
 
     expect(item?.id).toBe("f9");
-    expect(item?.feedback_analyses?.severity_score).toBe(1);
+    expect(item?.analysis?.severityScore).toBe(1);
   });
 
   it("returns null when the item does not exist", async () => {

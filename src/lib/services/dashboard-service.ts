@@ -123,17 +123,12 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
 
   const severityHist = buildSeverityHist(severityRows);
 
-  const trendData = trendRows.map((r) => ({
-    day: r.day,
-    cnt: r.cnt,
-    delta: r.delta,
-  }));
   const topTopics = topicRows.map((r) => ({
     topic: r.topic,
     value: r.cnt,
   }));
 
-  const lastTrend = trendData.at(-1);
+  const lastTrend = trendRows.at(-1);
 
   return {
     total,
@@ -143,8 +138,8 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
     positiveShare,
     highSeverity,
     avgSeverity,
-    trendLabels: trendData.map((r) => formatShortDate(r.day)),
-    trendValues: trendData.map((r) => r.cnt),
+    trendLabels: trendRows.map((r) => formatShortDate(r.day)),
+    trendValues: trendRows.map((r) => r.cnt),
     trendDelta: lastTrend?.delta ?? 0,
     topTopics,
     severityHist,

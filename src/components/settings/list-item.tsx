@@ -5,9 +5,7 @@ function ListItem({ children }: { children: React.ReactNode }) {
 }
 
 function EnabledStatus({ enabled }: { enabled: boolean }) {
-  return (
-    <StatusDot tone={enabled ? "ok" : "idle"}>{enabled ? "● enabled" : "○ disabled"}</StatusDot>
-  );
+  return <StatusDot tone={enabled ? "ok" : "idle"}>{enabled ? "enabled" : "disabled"}</StatusDot>;
 }
 
 /** One toggleable, deletable resource. Both settings lists are this shape. */

@@ -33,13 +33,6 @@ export default withSentryConfig(nextConfig, {
   // upload logs would otherwise interleave with the app's own build output.
   silent: Boolean(process.env["CI"] || process.env["VERCEL"]),
   widenClientFileUpload: true,
-  // Treeshaking is configured under `webpack`, which is the only shape
-  // SentryBuildWebpackOptions accepts in v10. It has no effect while Next
-  // bundles with Turbopack, so it is a no-op today and kept only so switching
-  // back to webpack needs no config change.
-  webpack: {
-    treeshake: { removeDebugLogging: true },
-  },
   // Creates the Sentry cron monitor for the daily ingest; this repo has a
   // schedule in vercel.json and was getting no alerting for it.
   _experimental: { vercelCronsMonitoring: true },

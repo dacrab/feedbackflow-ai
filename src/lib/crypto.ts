@@ -7,7 +7,6 @@ import * as Sentry from "@sentry/nextjs";
  *  invalidates every provider key already encrypted in the database, so it is
  *  deliberately not derived from APP_NAME. */
 const HKDF_INFO = "feedbackflow-aes-256-gcm";
-const VERSION = "v1";
 const KEY_BYTES = 32;
 const GCM_IV_BYTES = 12;
 const GCM_TAG_BYTES = 16;
@@ -28,14 +27,12 @@ export function encrypt(plain: string): string {
   const cipher = crypto.createCipheriv("aes-256-gcm", getKey(), iv);
   const enc = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return `${VERSION}:${Buffer.concat([iv, tag, enc]).toString("base64")}`;
+  return Buffer.concat([iv, tag, enc]).toString("base64");
 }
 
 export function decrypt(payload: string): string {
-  // Resolve the key first: a missing key is an operator problem, not bad data.
   const k = getKey();
-  if (!payload.startsWith(`${VERSION}:`)) throw new Error("unsupported ciphertext version");
-  const buf = Buffer.from(payload.slice(VERSION.length + 1), "base64");
+  const buf = Buffer.from(payload, "base64");
   try {
     const decipher = crypto.createDecipheriv("aes-256-gcm", k, buf.subarray(0, GCM_IV_BYTES));
     decipher.setAuthTag(buf.subarray(GCM_IV_BYTES, AUTH_TAG_END));

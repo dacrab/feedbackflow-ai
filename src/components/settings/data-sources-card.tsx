@@ -66,7 +66,7 @@ export function DataSourcesCard({ sources }: { sources: SourceRow[] }) {
         disabled={!repo}
         hint={
           showToken ? (
-            <div className="animate-slide-down space-y-2">
+            <div className="animate-fade-in space-y-2">
               <label htmlFor="source-token" className="sr-only">
                 github personal access token
               </label>

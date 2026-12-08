@@ -3,11 +3,10 @@
 import { IconLogout } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogoutButton } from "@/components/logout-button";
 import { isNavItemActive, NAV_ITEMS } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 
-/** The sidebar is hidden below md, so without this there is no navigation and
- *  no way to sign out on a phone. */
 export function MobileNav() {
   const pathname = usePathname();
 
@@ -30,15 +29,13 @@ export function MobileNav() {
           </Link>
         );
       })}
-      <form action="/logout" method="POST" className="flex flex-1">
-        <button
-          type="submit"
-          className="text-muted-foreground hover:text-foreground flex w-full flex-col items-center gap-0.5 py-2 text-xs transition-colors"
-        >
-          <IconLogout className="size-4" />
-          logout
-        </button>
-      </form>
+      <LogoutButton
+        formClassName="flex flex-1"
+        className="text-muted-foreground hover:text-foreground flex w-full flex-col items-center gap-0.5 py-2 text-xs transition-colors"
+      >
+        <IconLogout className="size-4" />
+        logout
+      </LogoutButton>
     </nav>
   );
 }

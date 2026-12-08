@@ -7,7 +7,7 @@ import { feedbackAnalyses, feedbackItems } from "@/db/schema";
 import { MAX_SEARCH_TERM_LENGTH } from "@/lib/constants";
 import { escapeLike } from "@/lib/sql";
 import type {
-  FeedbackAnalysisData,
+  FeedbackAnalysis,
   FeedbackItemWithAnalysis,
   FeedbackStatus,
   InboxSort,
@@ -20,17 +20,15 @@ const PREVIEW_CONTENT_CHARS = 240;
 const feedbackSelect = {
   id: feedbackItems.id,
   source: feedbackItems.source,
-  raw_content: feedbackItems.rawContent,
-  created_at: feedbackItems.createdAt,
+  rawContent: feedbackItems.rawContent,
+  createdAt: feedbackItems.createdAt,
   sentiment: feedbackAnalyses.sentiment,
   topics: feedbackAnalyses.topics,
-  severity_score: feedbackAnalyses.severityScore,
+  severityScore: feedbackAnalyses.severityScore,
   summary: feedbackAnalyses.summary,
   status: feedbackAnalyses.status,
 } as const;
 
-// FeedbackRow comes from the detail query (leftJoin) because its nullable
-// analysis fields are the widest projection; list rows stay assignable.
 const feedbackDetailQuery = (userId: string, itemId: string) =>
   db
     .select(feedbackSelect)
@@ -41,8 +39,7 @@ const feedbackDetailQuery = (userId: string, itemId: string) =>
 
 type FeedbackRow = Awaited<ReturnType<typeof feedbackDetailQuery>>[number];
 
-/** An absent field means "not filtered on"; the explicit `| undefined` is
- *  required by exactOptionalPropertyTypes for a caller to omit the key. */
+/** Optional fields are explicit so callers can omit them. */
 export interface FeedbackFilters {
   sentiment?: Sentiment | undefined;
   status?: FeedbackStatus | undefined;
@@ -52,8 +49,7 @@ export interface FeedbackFilters {
 }
 
 function buildFilterConditions(filters: FeedbackFilters, userId: string) {
-  // Both ownership columns are pinned: it keeps the filter indexes usable and
-  // makes the inbox refuse any row where they disagree.
+  // Pin both ownership columns so a drift between them cannot leak a row.
   const conditions = [eq(feedbackItems.userId, userId), eq(feedbackAnalyses.userId, userId)];
   if (filters.sentiment) conditions.push(eq(feedbackAnalyses.sentiment, filters.sentiment));
   if (filters.status) conditions.push(eq(feedbackAnalyses.status, filters.status));
@@ -71,9 +67,8 @@ function buildFilterConditions(filters: FeedbackFilters, userId: string) {
   return conditions;
 }
 
-// A leftJoin makes each analysis column independently nullable in the types,
-// though the row is all-or-nothing. sentiment is notNull, so it decides.
-function hasAnalysis(row: FeedbackRow): row is FeedbackRow & FeedbackAnalysisData {
+// sentiment is notNull, so it decides whether the joined analysis exists.
+function hasAnalysis(row: FeedbackRow): row is FeedbackRow & FeedbackAnalysis {
   return row.sentiment !== null;
 }
 
@@ -81,13 +76,13 @@ function mapFeedbackRow(row: FeedbackRow): FeedbackItemWithAnalysis {
   return {
     id: row.id,
     source: row.source,
-    raw_content: row.raw_content,
-    created_at: row.created_at.toISOString(),
-    feedback_analyses: hasAnalysis(row)
+    rawContent: row.rawContent,
+    createdAt: row.createdAt.toISOString(),
+    analysis: hasAnalysis(row)
       ? {
           sentiment: row.sentiment,
           topics: row.topics,
-          severity_score: row.severity_score,
+          severityScore: row.severityScore,
           summary: row.summary,
           status: row.status,
         }
@@ -101,8 +96,7 @@ export async function getFeedbackItems(
 ): Promise<{ items: FeedbackItemWithAnalysis[]; total: number }> {
   const { limit, offset, filters = {} } = options;
 
-  // One CTE feeds the page and its filtered total; a `count(*) OVER ()` window
-  // would make the planner materialize every matching row before emitting row 1.
+  // One CTE feeds both the page and its filtered total.
   const page = db.$with("page").as(
     db
       .select(feedbackSelect)
@@ -112,24 +106,22 @@ export async function getFeedbackItems(
   );
 
   // The list renders a one-line preview, so it does not need the full body.
-  // Column names are listed rather than derived: reflection over drizzle's column
-  // objects would be harder to read than the repetition it saved.
   const preview = {
     id: page.id,
     source: page.source,
-    raw_content: sql<string>`left(${page.raw_content}, ${PREVIEW_CONTENT_CHARS})`,
-    created_at: page.created_at,
+    rawContent: sql<string>`left(${page.rawContent}, ${PREVIEW_CONTENT_CHARS})`,
+    createdAt: page.createdAt,
     sentiment: page.sentiment,
     topics: page.topics,
-    severity_score: page.severity_score,
+    severityScore: page.severityScore,
     summary: page.summary,
     status: page.status,
   };
 
   function orderByFor(sort: InboxSort | undefined) {
-    if (sort === "severity_desc") return desc(page.severity_score);
-    if (sort === "severity_asc") return asc(page.severity_score);
-    return desc(page.created_at);
+    if (sort === "severity_desc") return desc(page.severityScore);
+    if (sort === "severity_asc") return asc(page.severityScore);
+    return desc(page.createdAt);
   }
   const orderBy = orderByFor(filters.sort);
 
@@ -141,8 +133,7 @@ export async function getFeedbackItems(
   return { items: rows.map(mapFeedbackRow), total: Number(countRows[0]?.total ?? 0) };
 }
 
-// cache(): generateMetadata and the page body both read this row in the same
-// render, so without it the detail page queries twice for one item.
+// Shared between generateMetadata and the page body for the same render.
 export const getFeedbackItem = cache(
   async (userId: string, itemId: string): Promise<FeedbackItemWithAnalysis | null> => {
     const [row] = await feedbackDetailQuery(userId, itemId);

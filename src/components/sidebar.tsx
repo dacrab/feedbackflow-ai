@@ -5,12 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Brand } from "@/components/logo";
+import { LogoutButton } from "@/components/logout-button";
 import { isNavItemActive, NAV_ITEMS } from "@/components/nav-items";
 import { IconButton, Muted } from "@/components/ui/ui";
 import { SIDEBAR_COLLAPSED_COOKIE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-/** A year: the collapse preference should survive a long weekend, not a decade. */
 const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 365;
 
 export function Sidebar({
@@ -80,18 +80,9 @@ export function Sidebar({
               {userEmail}
             </Muted>
           )}
-          <form action="/logout" method="POST">
-            {/* IconButton defaults to type="button"; inside a POST form it must
-                be a submit button or logout silently does nothing. */}
-            <IconButton
-              type="submit"
-              className={cn("rounded", collapsed ? "p-1.5" : "p-1")}
-              title="logout"
-              aria-label="logout"
-            >
-              <IconLogout className="size-3.5" />
-            </IconButton>
-          </form>
+          <LogoutButton className={cn("rounded", collapsed ? "p-1.5" : "p-1")}>
+            <IconLogout className="size-3.5" />
+          </LogoutButton>
         </div>
       </div>
 

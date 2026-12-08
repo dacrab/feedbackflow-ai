@@ -15,8 +15,6 @@ import type { IngestRunSummary } from "@/lib/types";
 import { type SyncLogLine, useSyncStream } from "@/lib/use-sync-stream";
 import { timeAgo } from "@/lib/utils";
 
-/** The dot colour, run label and log prefix for one outcome, in one place so the
- *  three cannot disagree. */
 type Outcome = keyof typeof statusToneClass;
 const OUTCOME: Record<Outcome, { label: string; prefix: string }> = {
   ok: { label: "● ok", prefix: "✓ " },
@@ -68,7 +66,7 @@ function SyncLog({
   return (
     <div
       ref={ref}
-      className="animate-slide-down border-border bg-card absolute inset-x-0 top-full z-10 mt-1 max-h-36 overflow-y-auto rounded border p-2 shadow-lg"
+      className="animate-fade-in border-border bg-card absolute inset-x-0 top-full z-10 mt-1 max-h-36 overflow-y-auto rounded border p-2 shadow-lg"
     >
       {/* Announced as updates stream in; the ✓/✗/· prefix is the non-colour cue. */}
       <div role="log" aria-live="polite" aria-label="sync log" className="space-y-0.5">

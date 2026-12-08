@@ -168,6 +168,6 @@ describe("sendDailyDigest", () => {
     await sendDailyDigest("me", new Date());
 
     expect(sent[0]?.endsWith("…truncated")).toBe(true);
-    expect((sent[0] ?? "").length).toBeLessThan(3600);
+    expect((sent[0] ?? "").length).toBeLessThanOrEqual(3500);
   });
 });

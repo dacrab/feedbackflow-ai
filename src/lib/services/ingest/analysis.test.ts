@@ -183,7 +183,7 @@ describe("getUserLLMOpts", () => {
   });
 
   it("returns the decrypted options for a fully configured user", async () => {
-    selectWhere.mockResolvedValue([{ provider: "openai", model: "m", apiKeyCipher: "v1:x" }]);
+    selectWhere.mockResolvedValue([{ provider: "openai", model: "m", apiKeyCipher: "cipher" }]);
     tryDecrypt.mockReturnValue("sk-live");
 
     await expect(getUserLLMOpts("u1")).resolves.toEqual({
@@ -194,17 +194,17 @@ describe("getUserLLMOpts", () => {
   });
 
   it("throws a specific cause for an unknown stored provider", async () => {
-    selectWhere.mockResolvedValue([{ provider: "llama", model: "m", apiKeyCipher: "v1:x" }]);
+    selectWhere.mockResolvedValue([{ provider: "llama", model: "m", apiKeyCipher: "cipher" }]);
     await expect(getUserLLMOpts("u1")).rejects.toThrow(/Unknown LLM provider "llama"/);
   });
 
   it("throws when no model is selected", async () => {
-    selectWhere.mockResolvedValue([{ provider: "openai", model: "", apiKeyCipher: "v1:x" }]);
+    selectWhere.mockResolvedValue([{ provider: "openai", model: "", apiKeyCipher: "cipher" }]);
     await expect(getUserLLMOpts("u1")).rejects.toThrow(/No model selected/);
   });
 
   it("throws when the stored key cannot be decrypted", async () => {
-    selectWhere.mockResolvedValue([{ provider: "openai", model: "m", apiKeyCipher: "v1:x" }]);
+    selectWhere.mockResolvedValue([{ provider: "openai", model: "m", apiKeyCipher: "cipher" }]);
     // tryDecrypt returns undefined for an undecryptable row.
     await expect(getUserLLMOpts("u1")).rejects.toThrow(/No API key saved/);
   });

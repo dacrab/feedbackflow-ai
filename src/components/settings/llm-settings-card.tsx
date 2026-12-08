@@ -21,8 +21,7 @@ const DEFAULT_PROVIDER = "openrouter";
 const defaultModelFor = (provider: LLMProvider) =>
   LLM_PROVIDERS.find((p) => p.id === provider)?.defaultModel ?? "";
 
-/** What the save button is for. `configured` is prop-derived and goes stale
- *  until revalidation, so the mode lives in state. */
+/** Prop-derived `configured` goes stale until revalidation, so mode lives here. */
 type Mode = "unset" | "key" | "model";
 
 function modeFor(configured: boolean, editingKey: boolean): Mode {
@@ -113,7 +112,7 @@ export function LLMSettingsCard({
               <Muted>api key</Muted>
             </label>
             <div className="flex items-center gap-2">
-              {configured && hasKey && !editingKey && <StatusDot tone="ok">● key saved</StatusDot>}
+              {configured && hasKey && !editingKey && <StatusDot tone="ok">key saved</StatusDot>}
               {providerMeta && <ExternalLink href={providerMeta.keyUrl}>get key ↗</ExternalLink>}
             </div>
           </div>
@@ -122,7 +121,7 @@ export function LLMSettingsCard({
               ••••••••••••••••
             </button>
           ) : (
-            <div className="animate-slide-down">
+            <div className="animate-fade-in">
               <Input
                 id="llm-api-key"
                 type="password"

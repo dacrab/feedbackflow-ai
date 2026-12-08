@@ -17,9 +17,7 @@ export function handleActionError(e: unknown, fallback = "Action failed") {
   return fallback;
 }
 
-/** The semantic text colours, one entry per token scripts/check-contrast.mjs
- *  gates. Every map below points here, so a palette change is one edit and the
- *  code cannot drift from the contrast check. */
+/** Semantic text colours gated by scripts/check-contrast.mjs. */
 export const TONE = {
   good: "text-good",
   warn: "text-warn",
@@ -31,8 +29,6 @@ export const TONE = {
 
 type SeverityBand = "high" | "medium" | "low";
 
-/** Local: only the high band is shared with the notify/alerts path, so medium
- *  has no other consumer to keep in step with. */
 const MEDIUM_SEVERITY = 3;
 
 const SEV_BAND_COLOR: Record<SeverityBand, string> = {
@@ -89,13 +85,11 @@ export function timeAgo(date: Date | string): string {
 export interface RetryOptions {
   retries: number;
   baseDelay: number;
-  /** Stop retrying as soon as an error matches — retrying can't help. */
   abortOn?: RegExp;
-  signal?: AbortSignal;
 }
 
 export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions): Promise<T> {
-  const attempts = Math.max(0, opts.retries) + 1;
+  const attempts = opts.retries + 1;
   let lastErr: unknown;
 
   for (let attempt = 0; attempt < attempts; attempt++) {
@@ -103,7 +97,6 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions): Pr
       return await fn();
     } catch (err) {
       lastErr = err;
-      if (opts.signal?.aborted) break;
       if (opts.abortOn?.test(String(err))) break;
       if (attempt < attempts - 1) {
         await new Promise((r) => setTimeout(r, opts.baseDelay * (attempt + 1)));

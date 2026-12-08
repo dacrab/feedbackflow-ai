@@ -21,9 +21,7 @@ import { formatDateUTC } from "@/lib/utils";
 
 const BULK_STATUSES: readonly Exclude<FeedbackStatus, "New">[] = ["Acknowledged", "Actioned"];
 
-/** The inbox rows and the bar that acts on the selected ones. Selection lives
- *  here because the checkboxes and the bulk buttons have to agree about what is
- *  selected, and the page that owns them is a server component. */
+/** Client-side selection for the rows and the bulk action bar. */
 export function InboxList({ items }: { items: FeedbackItemWithAnalysis[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const { run, pending: isPending } = useAction();
@@ -56,7 +54,7 @@ export function InboxList({ items }: { items: FeedbackItemWithAnalysis[] }) {
   return (
     <>
       {selectedOnPage.length > 0 && (
-        <div className="animate-slide-down border-border bg-muted flex items-center gap-3 rounded border p-2 text-sm">
+        <div className="animate-fade-in border-border bg-muted flex items-center gap-3 rounded border p-2 text-sm">
           <span>{selectedOnPage.length} selected</span>
           {BULK_STATUSES.map((status) => (
             <Button
@@ -91,13 +89,13 @@ export function InboxList({ items }: { items: FeedbackItemWithAnalysis[] }) {
               <Muted>select all</Muted>
             </div>
             {items.map((item) => {
-              const analysis = item.feedback_analyses;
+              const analysis = item.analysis;
               const topic = analysis?.topics[0];
 
               return (
                 <div
                   key={item.id}
-                  className="group animate-fade-up hover:bg-muted/50 flex items-center gap-3 p-3 transition-colors"
+                  className="group animate-fade-in hover:bg-muted/50 flex items-center gap-3 p-3 transition-colors"
                 >
                   <input
                     type="checkbox"
@@ -108,7 +106,7 @@ export function InboxList({ items }: { items: FeedbackItemWithAnalysis[] }) {
                   />
 
                   <SeverityChip
-                    score={analysis?.severity_score ?? 0}
+                    score={analysis?.severityScore ?? 0}
                     className="w-5 shrink-0 text-center"
                   />
 
@@ -119,13 +117,13 @@ export function InboxList({ items }: { items: FeedbackItemWithAnalysis[] }) {
                       <StatusBadge status={analysis?.status} />
                     </div>
                     <div className="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs">
-                      <Muted className="max-w-[200px] truncate">{item.raw_content}</Muted>
+                      <Muted className="max-w-[200px] truncate">{item.rawContent}</Muted>
                       {topic && <TopicTag topic={topic} />}
                     </div>
                   </Link>
 
                   <div className="text-muted-foreground flex shrink-0 items-center gap-3 text-xs">
-                    <Muted suppressHydrationWarning>{formatDateUTC(item.created_at)}</Muted>
+                    <Muted suppressHydrationWarning>{formatDateUTC(item.createdAt)}</Muted>
                     <IconChevronRight className="group-hover:text-foreground size-3.5 transition-colors" />
                   </div>
                 </div>

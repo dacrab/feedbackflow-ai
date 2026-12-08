@@ -9,7 +9,6 @@ import {
 import { getServerSession } from "@/lib/api";
 
 export default async function LandingPage() {
-  // Public page: a provisioning error must not break it.
   const loggedIn = await getServerSession()
     .then((session) => !!session?.user?.id)
     .catch(() => false);

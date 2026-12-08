@@ -27,21 +27,15 @@ describe("encrypt/decrypt", () => {
   });
 
   it("decrypt with invalid data throws", () => {
-    // Fails the version gate before any base64 decoding.
-    expect(() => decrypt("not-versioned")).toThrow("unsupported ciphertext version");
-    // Reaches the real data path: Buffer.from silently drops the invalid
-    // characters, leaving a GCM IV that is too short.
-    expect(() => decrypt("v1:not-valid-base64!!!")).toThrow("decryption failed");
-    expect(() => decrypt(`v1:${Buffer.from("too-short").toString("base64")}`)).toThrow(
-      "decryption failed",
-    );
+    // Buffer.from silently drops invalid characters, leaving a GCM IV too short.
+    expect(() => decrypt("not-valid-base64!!!")).toThrow("decryption failed");
+    expect(() => decrypt(Buffer.from("too-short").toString("base64"))).toThrow("decryption failed");
   });
 
   it("decrypt with tampered ciphertext throws", () => {
-    const cipher = encrypt("secret");
-    const buf = Buffer.from(cipher.replace(/^v1:/, ""), "base64");
+    const buf = Buffer.from(encrypt("secret"), "base64");
     buf.writeUInt8(buf.readUInt8(buf.length - 1) ^ 0xff, buf.length - 1);
-    expect(() => decrypt(`v1:${buf.toString("base64")}`)).toThrow();
+    expect(() => decrypt(buf.toString("base64"))).toThrow();
   });
 });
 
@@ -65,7 +59,7 @@ describe("tryDecrypt", () => {
 
   it("swallows an undecryptable row and reports it", () => {
     // One bad row must never abort a whole user's sync.
-    expect(tryDecrypt("v1:garbage", "ctx")).toBeUndefined();
+    expect(tryDecrypt("garbage", "ctx")).toBeUndefined();
     expect(captureException).toHaveBeenCalledOnce();
   });
 });

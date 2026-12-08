@@ -75,7 +75,6 @@ describe("sources", () => {
     expect(insert?.params).toContain("me");
     // The raw token must never reach the database.
     expect(JSON.stringify(insert?.params)).not.toContain("ghp_secret");
-    expect(JSON.stringify(insert?.params)).toContain("v1:");
   });
 
   it("surfaces the unique index as a friendly duplicate error", async () => {

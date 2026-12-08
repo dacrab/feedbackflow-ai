@@ -30,7 +30,6 @@ interface Datum {
 }
 
 export function TrendChart({ data }: { data: Datum[] }) {
-  // Per-instance, so two trend charts cannot share (and fight over) one gradient.
   const gradientId = useId();
   return (
     <ResponsiveContainer width="100%" height="100%">

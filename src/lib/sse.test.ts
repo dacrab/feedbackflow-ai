@@ -34,10 +34,10 @@ describe("parseSSEStream", () => {
   it("skips malformed JSON without aborting", async () => {
     const events: Array<{ stage: string; message: string }> = [];
     await parseSSEStream(
-      streamOf(['data: {not json}\n\ndata: {"stage":"ok","message":"fine"}\n\n']),
+      streamOf(['data: {not json}\n\ndata: {"stage":"complete","message":"fine"}\n\n']),
       (e) => events.push(e),
     );
-    expect(events).toEqual([{ stage: "ok", message: "fine" }]);
+    expect(events).toEqual([{ stage: "complete", message: "fine" }]);
   });
 
   it("skips valid JSON with the wrong shape", async () => {
@@ -47,11 +47,19 @@ describe("parseSSEStream", () => {
         'data: {"stage":123}\n\n',
         "data: {}\n\n",
         'data: ["fetching"]\n\n',
-        'data: {"stage":"ok","message":"fine"}\n\n',
+        'data: {"stage":"complete","message":"fine"}\n\n',
       ]),
       (e) => events.push(e),
     );
-    expect(events).toEqual([{ stage: "ok", message: "fine" }]);
+    expect(events).toEqual([{ stage: "complete", message: "fine" }]);
+  });
+
+  it("drops stages this build does not know", async () => {
+    const events: Array<{ stage: string; message: string }> = [];
+    await parseSSEStream(streamOf(['data: {"stage":"ok","message":"fine"}\n\n']), (e) =>
+      events.push(e),
+    );
+    expect(events).toEqual([]);
   });
 
   it("ignores non-data blocks", async () => {

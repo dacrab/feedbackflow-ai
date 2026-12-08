@@ -57,8 +57,7 @@ export async function fetchGithubIssues(repo: string, token?: string): Promise<G
       if (batch.length < PER_PAGE) break;
     } catch (e) {
       if (page === 1) throw e; // nothing fetched yet, so fail loudly
-      // Keep what we have, but report the partial ingest rather than returning
-      // an incomplete list with no signal.
+      // Keep the pages already fetched; report the incomplete ingest.
       Sentry.captureException(e, { extra: { context: "github-page", repo, page } });
       break;
     }

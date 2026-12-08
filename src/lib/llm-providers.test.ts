@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { LLM_PROVIDERS } from "./llm-providers";
-import { LLM_PROVIDER_IDS, LLMProviderSchema } from "./types";
+import { LLM_PROVIDER_IDS, LLM_PROVIDERS } from "./llm-providers";
+import { LLMProviderSchema } from "./types";
 
 describe("LLMProviderSchema", () => {
   it.each([...LLM_PROVIDER_IDS])("accepts the valid provider %s", (id) => {
@@ -14,11 +14,6 @@ describe("LLMProviderSchema", () => {
 });
 
 describe("LLM_PROVIDERS config invariants", () => {
-  it("defines exactly the providers listed in LLM_PROVIDER_IDS", () => {
-    const asc = (a: string, b: string) => a.localeCompare(b);
-    expect(LLM_PROVIDERS.map((p) => p.id).sort(asc)).toEqual([...LLM_PROVIDER_IDS].sort(asc));
-  });
-
   it.each(LLM_PROVIDERS)("includes $id defaultModel within its models list", (provider) => {
     expect(provider.models).toContain(provider.defaultModel);
   });

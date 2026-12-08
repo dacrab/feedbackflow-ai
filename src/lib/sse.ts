@@ -1,11 +1,7 @@
 import { z } from "zod";
-import type { SyncStage } from "@/lib/types";
+import { SYNC_STAGES, type SyncStage } from "@/lib/types";
 
-// Validated as a plain string, deliberately: a stage this build does not know
-// still renders its message instead of dropping the event. The union is
-// re-applied at the type level so the producer and the one consumer stay
-// exhaustive, and this cast is the single place where the two meet.
-const SSEMessageSchema = z.object({ stage: z.string(), message: z.string() });
+const SSEMessageSchema = z.object({ stage: z.enum(SYNC_STAGES), message: z.string() });
 export interface SSEMessage {
   stage: SyncStage;
   message: string;
@@ -19,9 +15,7 @@ function parseSSEBlock(block: string): SSEMessage | null {
   if (!block.startsWith(DATA_PREFIX)) return null;
   try {
     const parsed = SSEMessageSchema.safeParse(JSON.parse(block.slice(DATA_PREFIX.length)));
-    return parsed.success
-      ? { stage: parsed.data.stage as SyncStage, message: parsed.data.message }
-      : null;
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }

@@ -29,14 +29,20 @@ export interface SlackNotificationConfig {
   minSeverity?: number;
 }
 
-export const user = pgTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
+export const user = pgTable(
+  "user",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
 
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  // The app lowercases emails before writing; enforce the same at the boundary
+  // so no other writer can create a case-variant duplicate.
+  (t) => [uniqueIndex("user_email_lower_unique").on(sql`lower(${t.email})`)],
+);
 
 export const feedbackItems = pgTable(
   "feedback_items",
@@ -64,6 +70,8 @@ export const feedbackItems = pgTable(
       "gin",
       sql`lower(${t.rawContent}) gin_trgm_ops`,
     ),
+    // Mirrors MAX_RAW_CONTENT_LENGTH in constants.ts.
+    check("raw_content_length", sql`length(${t.rawContent}) <= 8000`),
   ],
 );
 
@@ -90,6 +98,9 @@ export const feedbackAnalyses = pgTable(
     // Serves the inbox topic filter's jsonb `@>` containment.
     index("feedback_analyses_topics_idx").using("gin", t.topics),
     check("severity_score_range", sql`${t.severityScore} >= 1 AND ${t.severityScore} <= 5`),
+    // Mirrors the bounds enforced by AnalysisSchema on LLM output.
+    check("analysis_topics_count", sql`jsonb_array_length(${t.topics}) BETWEEN 1 AND 5`),
+    check("analysis_summary_length", sql`length(${t.summary}) BETWEEN 5 AND 200`),
     // Ownership is enforced against the parent item rather than assumed: the
     // inbox authorizes on feedback_items.user_id, the digest on this column,
     // so a drift between the two would be a cross-tenant read.
