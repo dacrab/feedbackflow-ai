@@ -9,8 +9,8 @@ import { db } from "@/db/client";
 import { feedbackItems, userSources } from "@/db/schema";
 import { encrypt } from "@/lib/crypto";
 import { runIngest } from "@/lib/services/ingest-service";
-import { escapeLike } from "@/lib/sql";
 import { uuidSchema } from "@/lib/types";
+import { escapeLike } from "@/lib/utils";
 import { isUniqueViolation, parse, requireUser, secretSchema } from "./guard";
 
 const repoSchema = z

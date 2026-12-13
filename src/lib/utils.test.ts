@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cn,
   formatDateUTC,
-  formatShortDate,
   handleActionError,
   hoursAgo,
   sentimentColor,
@@ -63,13 +62,6 @@ describe("sentimentColor", () => {
     ["negative", "text-danger"],
   ] as const)("returns %s for %s", (sentiment, expected) => {
     expect(sentimentColor(sentiment)).toBe(expected);
-  });
-});
-
-describe("formatShortDate", () => {
-  it("keeps month and day only", () => {
-    expect(formatShortDate("2024-06-15")).toBe("06-15");
-    expect(formatShortDate("2024-12-01")).toBe("12-01");
   });
 });
 

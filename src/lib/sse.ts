@@ -2,7 +2,7 @@ import { z } from "zod";
 import { SYNC_STAGES, type SyncStage } from "@/lib/types";
 
 const SSEMessageSchema = z.object({ stage: z.enum(SYNC_STAGES), message: z.string() });
-export interface SSEMessage {
+interface SSEMessage {
   stage: SyncStage;
   message: string;
 }

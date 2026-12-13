@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Card, EmptyState, Input, Muted, TextButton } from "@/components/ui/ui";
-import { addSource, deleteSource, updateSource } from "@/lib/actions";
+import { addSource, deleteSource, updateSource } from "@/lib/actions/sources";
 import type { SourceRow } from "@/lib/services/settings-service";
 import { confirmDelete, useAction } from "@/lib/use-action";
 import { timeAgo } from "@/lib/utils";

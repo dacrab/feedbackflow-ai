@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { Card, EmptyState, ExternalLink, Muted, Select, TextButton } from "@/components/ui/ui";
-import { addNotification, deleteNotification, updateNotification } from "@/lib/actions";
+import {
+  addNotification,
+  deleteNotification,
+  updateNotification,
+} from "@/lib/actions/notifications";
 import { HIGH_SEVERITY_THRESHOLD, MAX_SEVERITY } from "@/lib/constants";
 import type { HookRow } from "@/lib/services/settings-service";
 import { confirmDelete, useAction } from "@/lib/use-action";

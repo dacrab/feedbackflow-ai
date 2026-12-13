@@ -21,7 +21,7 @@ const IssueSchema = z.object({
   // The issues endpoint also returns pull requests; they carry this key.
   pull_request: z.unknown().optional(),
 });
-export type GithubIssue = z.infer<typeof IssueSchema>;
+type GithubIssue = z.infer<typeof IssueSchema>;
 
 // Never succeeds on retry (revoked token, deleted repo, bad path). 429 does.
 const FATAL_ERROR = /GitHub fetch failed: (401|403|404|422)/;

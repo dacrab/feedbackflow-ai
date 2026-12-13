@@ -8,6 +8,13 @@
       "when": 1796725555904,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797203776606,
+      "tag": "0001_drop_raw_content_trgm_idx",
+      "breakpoints": true
     }
   ]
 }

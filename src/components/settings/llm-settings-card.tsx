@@ -12,22 +12,14 @@ import {
   Select,
   StatusDot,
 } from "@/components/ui/ui";
-import { deleteSettings, saveSettings, updateSettingsModel } from "@/lib/actions";
-import { LLM_PROVIDERS } from "@/lib/llm-providers";
-import { isLLMProvider, type LLMProvider } from "@/lib/types";
+import { deleteSettings, saveSettings, updateSettingsModel } from "@/lib/actions/llm-settings";
+import { LLM_PROVIDERS, type LLMProvider } from "@/lib/llm-providers";
+import { isLLMProvider } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 
 const DEFAULT_PROVIDER = "openrouter";
 const defaultModelFor = (provider: LLMProvider) =>
   LLM_PROVIDERS.find((p) => p.id === provider)?.defaultModel ?? "";
-
-/** Prop-derived `configured` goes stale until revalidation, so mode lives here. */
-type Mode = "unset" | "key" | "model";
-
-function modeFor(configured: boolean, editingKey: boolean): Mode {
-  if (!configured) return "unset";
-  return editingKey ? "key" : "model";
-}
 
 export function LLMSettingsCard({
   initialProvider,
@@ -48,10 +40,12 @@ export function LLMSettingsCard({
   const { run, pending } = useAction();
 
   const providerMeta = LLM_PROVIDERS.find((p) => p.id === provider);
-  const mode: Mode = modeFor(configured, editingKey);
+  // `configured` is prop-derived and stale until revalidation, so editingKey drives the form.
+  const showMasked = configured && !editingKey;
+  const editingSavedKey = configured && editingKey;
 
   function save() {
-    if (mode === "model") {
+    if (showMasked) {
       run(() => updateSettingsModel(model), "model updated");
       return;
     }
@@ -116,7 +110,7 @@ export function LLMSettingsCard({
               {providerMeta && <ExternalLink href={providerMeta.keyUrl}>get key ↗</ExternalLink>}
             </div>
           </div>
-          {mode === "model" ? (
+          {showMasked ? (
             <button type="button" onClick={() => setEditingKey(true)} className={maskedFieldClass}>
               ••••••••••••••••
             </button>
@@ -129,7 +123,7 @@ export function LLMSettingsCard({
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={`paste ${provider} api key...`}
-                autoFocus={mode === "key"}
+                autoFocus={editingSavedKey}
               />
             </div>
           )}
@@ -140,12 +134,12 @@ export function LLMSettingsCard({
             variant="primary"
             isLoading={pending}
             loadingText="saving..."
-            disabled={mode === "model" ? false : !apiKey}
+            disabled={!(showMasked || apiKey)}
             onClick={save}
           >
-            {mode === "model" ? "update model" : "save"}
+            {showMasked ? "update model" : "save"}
           </Button>
-          {mode === "key" && (
+          {editingSavedKey && (
             <Button
               onClick={() => {
                 setEditingKey(false);

@@ -3,8 +3,6 @@ import type { ingestRuns } from "@/db/schema";
 import { LLM_MAX_TOPICS, MAX_SEVERITY } from "@/lib/constants";
 import { LLM_PROVIDER_IDS, type LLMProvider } from "@/lib/llm-providers";
 
-export { LLM_PROVIDER_IDS, type LLMProvider };
-
 export const SENTIMENT_OPTIONS = ["positive", "neutral", "negative"] as const;
 export type Sentiment = (typeof SENTIMENT_OPTIONS)[number];
 

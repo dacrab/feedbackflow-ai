@@ -6,6 +6,12 @@ export function cn(...inputs: (string | undefined | null | false | 0)[]) {
   return twMerge(...inputs);
 }
 
+/** Escape LIKE/ILIKE wildcards so user input is matched literally. Pair with an
+ *  explicit `ESCAPE '\'` in the query. */
+export function escapeLike(term: string): string {
+  return term.replace(/[\\%_]/g, "\\$&");
+}
+
 // React strips server-thrown messages in production, replacing them with this.
 // Detected so callers fall back to their own copy.
 const RSC_REDACTED_PREFIX = "An error occurred in the Server Components render";
@@ -64,9 +70,6 @@ export const formatDateUTC = (iso: string) =>
     minute: "2-digit",
   });
 
-/** "2026-06-15" -> "06-15" (chart axis label; the year is always the current one). */
-export const formatShortDate = (day: string) => day.slice(5);
-
 const MINUTE_SEC = 60;
 const HOUR_SEC = 60 * MINUTE_SEC;
 const DAY_SEC = 24 * HOUR_SEC;
@@ -82,7 +85,7 @@ export function timeAgo(date: Date | string): string {
   return `${Math.floor(s / DAY_SEC)}d ago`;
 }
 
-export interface RetryOptions {
+interface RetryOptions {
   retries: number;
   baseDelay: number;
   abortOn?: RegExp;

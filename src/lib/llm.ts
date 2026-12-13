@@ -5,8 +5,9 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText, Output } from "ai";
 import { LLM_MAX_TOPICS, MAX_RAW_CONTENT_LENGTH, MAX_SEVERITY, RATE_LIMITS } from "@/lib/constants";
+import type { LLMProvider } from "@/lib/llm-providers";
 import { rateLimit } from "@/lib/rate-limit";
-import { type Analysis, AnalysisSchema, type LLMProvider } from "@/lib/types";
+import { type Analysis, AnalysisSchema } from "@/lib/types";
 
 export interface LLMOptions {
   provider: LLMProvider;

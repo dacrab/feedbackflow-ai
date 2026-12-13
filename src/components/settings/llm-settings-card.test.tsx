@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/actions", () => ({
+vi.mock("@/lib/actions/llm-settings", () => ({
   saveSettings: vi.fn().mockResolvedValue(undefined),
   updateSettingsModel: vi.fn().mockResolvedValue(undefined),
   deleteSettings: vi.fn().mockResolvedValue(undefined),
@@ -10,7 +10,7 @@ vi.mock("@/lib/actions", () => ({
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import { deleteSettings, saveSettings, updateSettingsModel } from "@/lib/actions";
+import { deleteSettings, saveSettings, updateSettingsModel } from "@/lib/actions/llm-settings";
 import { LLMSettingsCard } from "./llm-settings-card";
 
 // Call counts accumulate across tests otherwise, so `toHaveBeenCalledOnce`

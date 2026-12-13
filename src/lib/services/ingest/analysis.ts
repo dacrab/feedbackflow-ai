@@ -30,7 +30,7 @@ export async function getUserLLMOpts(userId: string): Promise<LLMOptions | undef
   return { provider: row.provider, model: row.model, apiKey };
 }
 
-export interface AnalyzeResult {
+interface AnalyzeResult {
   count: number;
   hasError: boolean;
   highSeverity: Analysis[];
@@ -86,7 +86,7 @@ async function analyzeItem(
   }
 }
 
-export interface AnalyzeRequest {
+interface AnalyzeRequest {
   userId: string;
   llmOpts: LLMOptions | undefined;
   emit: OnProgress | undefined;

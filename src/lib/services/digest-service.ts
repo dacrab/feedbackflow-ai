@@ -12,7 +12,7 @@ import { hoursAgo } from "@/lib/utils";
 // requests on one cron hit.
 const USER_BATCH_SIZE = 10;
 
-export interface DigestResult {
+interface DigestResult {
   total: number;
   high: number;
   failed: number;

@@ -5,7 +5,6 @@ import { cache } from "react";
 import { db } from "@/db/client";
 import { feedbackAnalyses, feedbackItems } from "@/db/schema";
 import { MAX_SEARCH_TERM_LENGTH } from "@/lib/constants";
-import { escapeLike } from "@/lib/sql";
 import type {
   FeedbackAnalysis,
   FeedbackItemWithAnalysis,
@@ -13,6 +12,7 @@ import type {
   InboxSort,
   Sentiment,
 } from "@/lib/types";
+import { escapeLike } from "@/lib/utils";
 
 /** The list loads a prefix of each row; the full body stays on the detail page. */
 const PREVIEW_CONTENT_CHARS = 240;
@@ -40,7 +40,7 @@ const feedbackDetailQuery = (userId: string, itemId: string) =>
 type FeedbackRow = Awaited<ReturnType<typeof feedbackDetailQuery>>[number];
 
 /** Optional fields are explicit so callers can omit them. */
-export interface FeedbackFilters {
+interface FeedbackFilters {
   sentiment?: Sentiment | undefined;
   status?: FeedbackStatus | undefined;
   topic?: string | undefined;

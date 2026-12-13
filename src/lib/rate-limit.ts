@@ -2,7 +2,7 @@ import "server-only";
 
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { ingestRuns, rateLimits } from "@/db/schema";
+import { rateLimits } from "@/db/schema";
 import { RATE_LIMITS } from "@/lib/constants";
 
 export interface RateLimitConfig {
@@ -22,11 +22,6 @@ async function deleteStale(cutoff: Date) {
 // Both share one cutoff: a per-bucket cutoff would reset longer windows.
 export async function sweepExpired(): Promise<void> {
   await deleteStale(new Date(Date.now() - MAX_WINDOW_MS));
-}
-
-/** Runs older than this can never be the "last run" anyone looks at. */
-export async function pruneOldRuns(retentionMs: number): Promise<void> {
-  await db.delete(ingestRuns).where(lt(ingestRuns.startedAt, new Date(Date.now() - retentionMs)));
 }
 
 export async function rateLimit(

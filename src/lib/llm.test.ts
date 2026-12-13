@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LLMProvider } from "./types";
+import type { LLMProvider } from "./llm-providers";
 
 const generateText = vi.fn();
 vi.mock("ai", () => ({

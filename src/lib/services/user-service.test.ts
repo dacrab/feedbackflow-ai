@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const insertResults: unknown[][] = [];
+const selectResults: unknown[][] = [];
 const insertValues = vi.fn();
 
 function insertChain() {
@@ -11,50 +12,52 @@ function insertChain() {
       insertValues(values);
       return chain;
     },
-    onConflictDoUpdate: () => chain,
+    onConflictDoNothing: () => chain,
     returning: () => Promise.resolve(rows),
   };
   return chain;
 }
 
-vi.mock("@/db/client", () => ({ db: { insert: () => insertChain() } }));
+function selectChain() {
+  const rows = selectResults.shift() ?? [];
+  return {
+    from: () => ({
+      where: () => ({
+        limit: () => Promise.resolve(rows),
+      }),
+    }),
+  };
+}
+
+vi.mock("@/db/client", () => ({
+  db: { insert: () => insertChain(), select: () => selectChain() },
+}));
 
 const { ensureUserProfile } = await import("./user-service");
 
 const alice = { id: "auth_1", email: "Alice@Example.com", name: "Alice" };
+const aliceRow = { id: "auth_1", email: "alice@example.com", name: "Alice" };
 
 beforeEach(() => {
   insertResults.length = 0;
+  selectResults.length = 0;
   insertValues.mockClear();
 });
 
 describe("ensureUserProfile", () => {
-  it("returns the row for a known session user", async () => {
-    insertResults.push([{ id: "auth_1", email: "alice@example.com", name: "Alice" }]);
-    await expect(ensureUserProfile(alice)).resolves.toEqual({
-      id: "auth_1",
-      email: "alice@example.com",
-      name: "Alice",
-    });
-    expect(insertValues).toHaveBeenCalledWith({
-      id: "auth_1",
-      email: "alice@example.com",
-      name: "Alice",
-    });
+  it("returns the existing row when the insert conflicts", async () => {
+    insertResults.push([]);
+    selectResults.push([aliceRow]);
+    await expect(ensureUserProfile(alice)).resolves.toEqual(aliceRow);
+    expect(insertValues).toHaveBeenCalledWith(aliceRow);
   });
 
   it("inserts a lowercased, trimmed profile for a new account", async () => {
-    insertResults.push([{ id: "auth_1", email: "alice@example.com", name: "Alice" }]);
-    await expect(ensureUserProfile({ ...alice, email: "  Alice@Example.com  " })).resolves.toEqual({
-      id: "auth_1",
-      email: "alice@example.com",
-      name: "Alice",
-    });
-    expect(insertValues).toHaveBeenCalledWith({
-      id: "auth_1",
-      email: "alice@example.com",
-      name: "Alice",
-    });
+    insertResults.push([aliceRow]);
+    await expect(ensureUserProfile({ ...alice, email: "  Alice@Example.com  " })).resolves.toEqual(
+      aliceRow,
+    );
+    expect(insertValues).toHaveBeenCalledWith(aliceRow);
   });
 
   it("does not adopt a different account that already owns the email", async () => {
@@ -74,8 +77,9 @@ describe("ensureUserProfile", () => {
     });
   });
 
-  it("throws when the upsert returns nothing", async () => {
+  it("throws when neither the insert nor the follow-up select finds a row", async () => {
     insertResults.push([]);
+    selectResults.push([]);
     await expect(ensureUserProfile(alice)).rejects.toThrow(/could not provision/);
   });
 });

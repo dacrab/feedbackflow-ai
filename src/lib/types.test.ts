@@ -1,11 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import {
-  FEEDBACK_STATUS_OPTIONS,
-  isFeedbackStatus,
-  isLLMProvider,
-  LLM_PROVIDER_IDS,
-} from "./types";
+import { LLM_PROVIDER_IDS } from "./llm-providers";
+import { FEEDBACK_STATUS_OPTIONS, isFeedbackStatus, isLLMProvider } from "./types";
 
 describe("isLLMProvider", () => {
   it.each(LLM_PROVIDER_IDS)("returns true for %s", (id) => {

@@ -1,4 +1,3 @@
-import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { feedbackAnalyses, feedbackItems, user } from "@/db/schema";
 
@@ -10,40 +9,29 @@ const SEED_SOURCE = "seed";
 
 async function main() {
   await db.insert(user).values(SEED_USER).onConflictDoNothing({ target: user.id });
-  const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.id, SEED_USER.id));
-  if (!owner) throw new Error("seed user was not created");
 
-  const [existing] = await db
-    .select({ id: feedbackItems.id })
-    .from(feedbackItems)
-    // Matches the (user_id, source, external_id) unique key, not just the id.
-    .where(
-      and(
-        eq(feedbackItems.userId, owner.id),
-        eq(feedbackItems.source, SEED_SOURCE),
-        eq(feedbackItems.externalId, SEED_EXTERNAL_ID),
-      ),
-    )
-    .limit(1);
-  if (existing) {
-    console.log("seed data already present");
-    return;
-  }
-
+  // The (user_id, source, external_id) unique key is the idempotency guard:
+  // no row back means the seed item is already there.
   const [item] = await db
     .insert(feedbackItems)
     .values({
-      userId: owner.id,
+      userId: SEED_USER.id,
       source: SEED_SOURCE,
       externalId: SEED_EXTERNAL_ID,
       rawContent: "This is a seeded feedback item to verify Neon + Drizzle wiring.",
       originalTimestamp: new Date(),
     })
+    .onConflictDoNothing({
+      target: [feedbackItems.userId, feedbackItems.source, feedbackItems.externalId],
+    })
     .returning({ id: feedbackItems.id });
-  if (!item) throw new Error("failed to insert seed feedback item");
+  if (!item) {
+    console.log("seed data already present");
+    return;
+  }
 
   await db.insert(feedbackAnalyses).values({
-    userId: owner.id,
+    userId: SEED_USER.id,
     feedbackItemId: item.id,
     sentiment: "positive",
     topics: ["Seed"],
@@ -51,7 +39,7 @@ async function main() {
     summary: "Seeded feedback item for testing.",
   });
 
-  console.log(`seeded ${SEED_EXTERNAL_ID} for ${owner.id}`);
+  console.log(`seeded ${SEED_EXTERNAL_ID} for ${SEED_USER.id}`);
 }
 
 main().catch((err) => {

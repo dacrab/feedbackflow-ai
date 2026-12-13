@@ -14,7 +14,7 @@ import {
   statusChipClass,
   TopicTag,
 } from "@/components/ui/ui";
-import { bulkUpdateStatus } from "@/lib/actions";
+import { bulkUpdateStatus } from "@/lib/actions/feedback";
 import type { FeedbackItemWithAnalysis, FeedbackStatus } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 import { formatDateUTC } from "@/lib/utils";

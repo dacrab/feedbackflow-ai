@@ -2,8 +2,9 @@ import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { rateLimitResponse, requireCron } from "@/lib/api";
 import { DAY_MS, RATE_LIMITS } from "@/lib/constants";
-import { pruneOldRuns, sweepExpired } from "@/lib/rate-limit";
+import { sweepExpired } from "@/lib/rate-limit";
 import { runDigest } from "@/lib/services/digest-service";
+import { pruneOldRuns } from "@/lib/services/ingest/runs";
 import { runIngest } from "@/lib/services/ingest-service";
 
 export const dynamic = "force-dynamic";

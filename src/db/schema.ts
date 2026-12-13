@@ -64,12 +64,10 @@ export const feedbackItems = pgTable(
     unique("feedback_items_user_id_id_unique").on(t.userId, t.id),
     // Every time window buckets on the filed date.
     index("feedback_items_user_original_idx").on(t.userId, t.originalTimestamp),
-    // The inbox search filters on a leading-wildcard lower() LIKE, which no
-    // btree can serve; pg_trgm is created in migration 0008.
-    index("feedback_items_raw_content_trgm_idx").using(
-      "gin",
-      sql`lower(${t.rawContent}) gin_trgm_ops`,
-    ),
+    // No trigram index on raw_content: inbox search ORs it with
+    // analyses.summary across the join, so the planner hash-joins per-user
+    // rows and never uses one (verified by EXPLAIN ANALYZE, 20k rows, Neon).
+    // Re-add only together with a UNION rewrite of that search.
     // Mirrors MAX_RAW_CONTENT_LENGTH in constants.ts.
     check("raw_content_length", sql`length(${t.rawContent}) <= 8000`),
   ],

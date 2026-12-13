@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Select } from "@/components/ui/ui";
-import { updateFeedbackStatus } from "@/lib/actions";
+import { updateFeedbackStatus } from "@/lib/actions/feedback";
 import { FEEDBACK_STATUS_OPTIONS, type FeedbackStatus, isFeedbackStatus } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 

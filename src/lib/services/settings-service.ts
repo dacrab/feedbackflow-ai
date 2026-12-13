@@ -3,7 +3,8 @@ import "server-only";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { ingestRuns, userNotifications, userSettings, userSources } from "@/db/schema";
-import { type IngestRunSummary, isLLMProvider, type LLMProvider } from "@/lib/types";
+import type { LLMProvider } from "@/lib/llm-providers";
+import { type IngestRunSummary, isLLMProvider } from "@/lib/types";
 
 export type SourceRow = Pick<
   typeof userSources.$inferSelect,
@@ -15,7 +16,7 @@ export type HookRow = Pick<
   "id" | "type" | "config" | "enabled"
 >;
 
-export interface SettingsData {
+interface SettingsData {
   settings: {
     provider: LLMProvider | null;
     model: string | null;

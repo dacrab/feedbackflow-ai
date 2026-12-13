@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS "feedback_items_raw_content_trgm_idx";

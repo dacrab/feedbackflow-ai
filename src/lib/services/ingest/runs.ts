@@ -51,6 +51,11 @@ export async function claimRun(userId: string): Promise<string | null> {
   return run?.id ?? null;
 }
 
+/** Runs older than this can never be the "last run" anyone looks at. */
+export async function pruneOldRuns(retentionMs: number): Promise<void> {
+  await db.delete(ingestRuns).where(lt(ingestRuns.startedAt, new Date(Date.now() - retentionMs)));
+}
+
 export async function finalizeRun(runId: string, stats: SyncStats, aborted: boolean) {
   await db
     .update(ingestRuns)

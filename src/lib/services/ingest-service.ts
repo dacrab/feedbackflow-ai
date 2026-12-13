@@ -26,7 +26,7 @@ type IngestSourceRow = Pick<
 
 const ALREADY_RUNNING = "a sync is already running — try again shortly";
 
-export interface RunIngestResult {
+interface RunIngestResult {
   users: number;
   fetched: number;
   inserted: number;
@@ -37,7 +37,7 @@ export interface RunIngestResult {
   ok: boolean;
 }
 
-export interface RunIngestOptions {
+interface RunIngestOptions {
   onProgress?: OnProgress;
   signal?: AbortSignal;
   userId?: string;

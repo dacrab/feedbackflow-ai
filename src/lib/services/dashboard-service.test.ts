@@ -14,7 +14,7 @@ let topics: Row[] = [];
 vi.mock("@/db/client", () => {
   const db = drizzle(async (sql: string, params: unknown[]) => {
     captured.push({ sql, params });
-    if (sql.includes('group by "feedback_analyses"."sentiment"')) return { rows: summary };
+    if (sql.includes("FILTER (WHERE")) return { rows: summary };
     if (sql.includes('group by "feedback_analyses"."severity_score"')) return { rows: severity };
     if (sql.includes('"feedback_trend"')) return { rows: trend };
     if (sql.includes('"feedback_topics"')) return { rows: topics };
@@ -35,12 +35,8 @@ beforeEach(() => {
 
 describe("getDashboard", () => {
   it("aggregates sentiment, severity and the trend", async () => {
-    summary = [
-      ["positive", 2, 1, "4.0"],
-      ["neutral", 1, 0, "2.0"],
-      ["negative", 1, 0, "2.5"],
-      ["other", 1, 0, "3.0"],
-    ];
+    // [total, positive, neutral, negative, highSeverity, avgSeverity(unrounded)]
+    summary = [[5, 2, 1, 1, 1, "3.12"]];
     severity = [
       [1, 0],
       [2, 3],
@@ -63,7 +59,7 @@ describe("getDashboard", () => {
     expect(d.negative).toBe(1);
     expect(d.highSeverity).toBe(1);
     expect(d.positiveShare).toBe(40);
-    // Sum-weighted from the unrounded per-sentiment averages, then rounded once.
+    // Unrounded DB average, formatted to one decimal once.
     expect(d.avgSeverity).toBe("3.1");
     expect(d.trendLabels).toHaveLength(2);
     expect(d.trendValues).toEqual([4, 6]);

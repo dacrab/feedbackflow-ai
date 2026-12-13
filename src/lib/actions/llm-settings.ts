@@ -6,7 +6,8 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import { userSettings } from "@/db/schema";
 import { encrypt } from "@/lib/crypto";
-import { type LLMProvider, LLMProviderSchema } from "@/lib/types";
+import type { LLMProvider } from "@/lib/llm-providers";
+import { LLMProviderSchema } from "@/lib/types";
 import { parse, requireUser, secretSchema } from "./guard";
 
 const modelSchema = z.string().min(1).max(100);
