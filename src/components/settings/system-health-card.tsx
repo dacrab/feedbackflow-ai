@@ -8,6 +8,7 @@ import {
   Muted,
   Panel,
   StatusDot,
+  type StatusTone,
   statusToneClass,
   TextButton,
 } from "@/components/ui/ui";
@@ -15,14 +16,13 @@ import type { IngestRunSummary } from "@/lib/types";
 import { type SyncLogLine, useSyncStream } from "@/lib/use-sync-stream";
 import { timeAgo } from "@/lib/utils";
 
-type Outcome = keyof typeof statusToneClass;
-const OUTCOME: Record<Outcome, { label: string; prefix: string }> = {
+const OUTCOME: Record<StatusTone, { label: string; prefix: string }> = {
   ok: { label: "● ok", prefix: "✓ " },
   bad: { label: "● failed", prefix: "✗ " },
   idle: { label: "● running", prefix: "· " },
 };
 
-const outcomeFor = (ok: boolean | null): Outcome => {
+const outcomeFor = (ok: boolean | null): StatusTone => {
   if (ok === null) return "idle";
   return ok ? "ok" : "bad";
 };

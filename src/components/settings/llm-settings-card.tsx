@@ -106,7 +106,7 @@ export function LLMSettingsCard({
               <Muted>api key</Muted>
             </label>
             <div className="flex items-center gap-2">
-              {configured && hasKey && !editingKey && <StatusDot tone="ok">key saved</StatusDot>}
+              {showMasked && hasKey && <StatusDot tone="ok">key saved</StatusDot>}
               {providerMeta && <ExternalLink href={providerMeta.keyUrl}>get key ↗</ExternalLink>}
             </div>
           </div>

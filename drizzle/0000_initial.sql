@@ -1,6 +1,4 @@
-CREATE EXTENSION IF NOT EXISTS pg_trgm;--> statement-breakpoint
 CREATE TYPE "public"."analysis_status" AS ENUM('New', 'Acknowledged', 'Actioned');--> statement-breakpoint
-CREATE TYPE "public"."notification_type" AS ENUM('slack');--> statement-breakpoint
 CREATE TYPE "public"."sentiment_type" AS ENUM('positive', 'neutral', 'negative');--> statement-breakpoint
 CREATE TYPE "public"."source_type" AS ENUM('github');--> statement-breakpoint
 CREATE TABLE "feedback_analyses" (
@@ -53,16 +51,12 @@ CREATE TABLE "rate_limits" (
 CREATE TABLE "user" (
 	"id" text PRIMARY KEY NOT NULL,
 	"name" text NOT NULL,
-	"email" text NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "user_email_unique" UNIQUE("email")
+	"email" text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "user_notifications" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" text NOT NULL,
-	"type" "notification_type" NOT NULL,
 	"config" jsonb NOT NULL,
 	"secret_cipher" text,
 	"enabled" boolean DEFAULT true NOT NULL,
@@ -100,7 +94,6 @@ CREATE INDEX "feedback_analyses_user_severity_idx" ON "feedback_analyses" USING 
 CREATE INDEX "feedback_analyses_topics_idx" ON "feedback_analyses" USING gin ("topics");--> statement-breakpoint
 CREATE INDEX "feedback_items_user_created_idx" ON "feedback_items" USING btree ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "feedback_items_user_original_idx" ON "feedback_items" USING btree ("user_id","original_timestamp");--> statement-breakpoint
-CREATE INDEX "feedback_items_raw_content_trgm_idx" ON "feedback_items" USING gin (lower("raw_content") gin_trgm_ops);--> statement-breakpoint
 CREATE INDEX "ingest_runs_user_started_idx" ON "ingest_runs" USING btree ("user_id","started_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "ingest_runs_active_user_idx" ON "ingest_runs" USING btree ("user_id") WHERE "ingest_runs"."finished_at" is null;--> statement-breakpoint
 CREATE INDEX "rate_limits_window_idx" ON "rate_limits" USING btree ("window_started_at");--> statement-breakpoint

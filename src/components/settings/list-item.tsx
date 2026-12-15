@@ -1,9 +1,5 @@
 import { Button, Input, Panel, StatusDot } from "@/components/ui/ui";
 
-function ListItem({ children }: { children: React.ReactNode }) {
-  return <Panel className="space-y-2 py-2.5">{children}</Panel>;
-}
-
 function EnabledStatus({ enabled }: { enabled: boolean }) {
   return <StatusDot tone={enabled ? "ok" : "idle"}>{enabled ? "enabled" : "disabled"}</StatusDot>;
 }
@@ -27,7 +23,7 @@ export function ResourceRow({
   children?: React.ReactNode;
 }) {
   return (
-    <ListItem>
+    <Panel className="space-y-2 py-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-0.5">
           <p className="truncate text-sm font-medium">{title}</p>
@@ -46,7 +42,7 @@ export function ResourceRow({
         </div>
       </div>
       {children}
-    </ListItem>
+    </Panel>
   );
 }
 

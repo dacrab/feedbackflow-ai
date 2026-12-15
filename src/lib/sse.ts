@@ -1,11 +1,8 @@
 import { z } from "zod";
-import { SYNC_STAGES, type SyncStage } from "@/lib/types";
+import { SYNC_STAGES } from "@/lib/types";
 
 const SSEMessageSchema = z.object({ stage: z.enum(SYNC_STAGES), message: z.string() });
-interface SSEMessage {
-  stage: SyncStage;
-  message: string;
-}
+type SSEMessage = z.infer<typeof SSEMessageSchema>;
 
 const DATA_PREFIX = "data: ";
 

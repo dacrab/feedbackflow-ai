@@ -8,13 +8,10 @@ import { type IngestRunSummary, isLLMProvider } from "@/lib/types";
 
 export type SourceRow = Pick<
   typeof userSources.$inferSelect,
-  "id" | "type" | "config" | "enabled" | "lastChecked" | "createdAt"
+  "id" | "type" | "config" | "enabled" | "lastChecked"
 >;
 
-export type HookRow = Pick<
-  typeof userNotifications.$inferSelect,
-  "id" | "type" | "config" | "enabled"
->;
+export type HookRow = Pick<typeof userNotifications.$inferSelect, "id" | "config" | "enabled">;
 
 interface SettingsData {
   settings: {
@@ -45,7 +42,6 @@ export async function getSettingsData(userId: string): Promise<SettingsData> {
         config: userSources.config,
         enabled: userSources.enabled,
         lastChecked: userSources.lastChecked,
-        createdAt: userSources.createdAt,
       })
       .from(userSources)
       .where(eq(userSources.userId, userId))
@@ -53,7 +49,6 @@ export async function getSettingsData(userId: string): Promise<SettingsData> {
     db
       .select({
         id: userNotifications.id,
-        type: userNotifications.type,
         config: userNotifications.config,
         enabled: userNotifications.enabled,
       })

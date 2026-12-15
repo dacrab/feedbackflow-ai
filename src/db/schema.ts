@@ -15,11 +15,11 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { FEEDBACK_STATUS_OPTIONS, SENTIMENT_OPTIONS } from "@/lib/types";
 
-export const sentimentEnum = pgEnum("sentiment_type", ["positive", "neutral", "negative"]);
-export const analysisStatusEnum = pgEnum("analysis_status", ["New", "Acknowledged", "Actioned"]);
+export const sentimentEnum = pgEnum("sentiment_type", SENTIMENT_OPTIONS);
+export const analysisStatusEnum = pgEnum("analysis_status", FEEDBACK_STATUS_OPTIONS);
 export const sourceTypeEnum = pgEnum("source_type", ["github"]);
-export const notificationTypeEnum = pgEnum("notification_type", ["slack"]);
 
 export interface GitHubSourceConfig {
   repo: string;
@@ -34,10 +34,7 @@ export const user = pgTable(
   {
     id: text("id").primaryKey(),
     name: text("name").notNull(),
-    email: text("email").notNull().unique(),
-
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    email: text("email").notNull(),
   },
   // The app lowercases emails before writing; enforce the same at the boundary
   // so no other writer can create a case-variant duplicate.
@@ -174,7 +171,6 @@ export const userNotifications = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    type: notificationTypeEnum("type").notNull(),
     config: jsonb("config").$type<SlackNotificationConfig>().notNull(),
     secretCipher: text("secret_cipher"),
     enabled: boolean("enabled").default(true).notNull(),

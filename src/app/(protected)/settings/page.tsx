@@ -17,12 +17,10 @@ export default async function SettingsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <PageHeader eyebrow="configuration" title="settings" />
-        {user && (
-          <div className="text-right">
-            <p className="text-sm font-medium">{user.name || user.email}</p>
-            {user.name && <Muted>{user.email}</Muted>}
-          </div>
-        )}
+        <div className="text-right">
+          <p className="text-sm font-medium">{user.name || user.email}</p>
+          {user.name && <Muted>{user.email}</Muted>}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">

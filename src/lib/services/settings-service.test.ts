@@ -33,8 +33,8 @@ beforeEach(() => {
 describe("getSettingsData", () => {
   it("maps the provider, sources, hooks and last run", async () => {
     settingsRows = [["openai", "gpt-5", "cipher"]];
-    sourceRows = [["s1", "github", { repo: "a/b" }, true, null, "2024-01-01T00:00:00.000Z"]];
-    hookRows = [["h1", "slack", { minSeverity: 3 }, true]];
+    sourceRows = [["s1", "github", { repo: "a/b" }, true, null]];
+    hookRows = [["h1", { minSeverity: 3 }, true]];
     runRows = [["2024-06-01T00:00:00.000Z", "2024-06-01T00:00:10.000Z", true, null, 10, 4, 4]];
 
     const d = await getSettingsData("me");
@@ -47,12 +47,9 @@ describe("getSettingsData", () => {
         config: { repo: "a/b" },
         enabled: true,
         lastChecked: null,
-        createdAt: expect.any(Date),
       },
     ]);
-    expect(d.hooks).toEqual([
-      { id: "h1", type: "slack", config: { minSeverity: 3 }, enabled: true },
-    ]);
+    expect(d.hooks).toEqual([{ id: "h1", config: { minSeverity: 3 }, enabled: true }]);
     expect(d.lastRun).toEqual({
       startedAt: expect.any(Date),
       finishedAt: expect.any(Date),

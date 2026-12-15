@@ -12,12 +12,12 @@ const statusStyles: Record<Exclude<FeedbackStatus, "New">, { text: string; chip:
 export const statusChipClass = (status: Exclude<FeedbackStatus, "New">) =>
   statusStyles[status].chip;
 
-type StatusTone = keyof typeof statusToneClass;
 export const statusToneClass = {
   ok: TONE.good,
   bad: TONE.danger,
   idle: TONE.muted,
 } as const;
+export type StatusTone = keyof typeof statusToneClass;
 
 export function StatusDot({
   tone,

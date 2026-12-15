@@ -30,9 +30,7 @@ const patchSchema = z
 export async function addNotification(webhook: string) {
   const userId = await requireUser();
   const url = parse(webhookSchema, webhook);
-  await db
-    .insert(userNotifications)
-    .values({ userId, type: "slack", config: {}, secretCipher: encrypt(url) });
+  await db.insert(userNotifications).values({ userId, config: {}, secretCipher: encrypt(url) });
   revalidatePath("/settings");
 }
 
