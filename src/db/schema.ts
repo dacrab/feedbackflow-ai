@@ -64,6 +64,8 @@ export const feedbackItems = pgTable(
     // Re-add only together with a UNION rewrite of that search.
     // Mirrors MAX_RAW_CONTENT_LENGTH in constants.ts.
     check("raw_content_length", sql`length(${t.rawContent}) <= 8000`),
+    check("feedback_items_source_nonempty", sql`length(${t.source}) > 0`),
+    check("feedback_items_external_id_nonempty", sql`length(${t.externalId}) > 0`),
   ],
 );
 
@@ -91,6 +93,7 @@ export const feedbackAnalyses = pgTable(
     index("feedback_analyses_topics_idx").using("gin", t.topics),
     check("severity_score_range", sql`${t.severityScore} >= 1 AND ${t.severityScore} <= 5`),
     // Mirrors the bounds enforced by AnalysisSchema on LLM output.
+    check("analysis_topics_array", sql`jsonb_typeof(${t.topics}) = 'array'`),
     check("analysis_topics_count", sql`jsonb_array_length(${t.topics}) BETWEEN 1 AND 5`),
     check("analysis_summary_length", sql`length(${t.summary}) BETWEEN 5 AND 200`),
     // Ownership is enforced against the parent item rather than assumed: the
@@ -124,17 +127,32 @@ export const ingestRuns = pgTable(
     // (user_id) alone Postgres must sort the user's whole run history.
     index("ingest_runs_user_started_idx").on(t.userId, t.startedAt),
     uniqueIndex("ingest_runs_active_user_idx").on(t.userId).where(sql`${t.finishedAt} is null`),
+    check(
+      "ingest_runs_counts_nonnegative",
+      sql`(${t.fetched} IS NULL OR ${t.fetched} >= 0) AND (${t.inserted} IS NULL OR ${t.inserted} >= 0) AND (${t.analyzed} IS NULL OR ${t.analyzed} >= 0)`,
+    ),
+    check(
+      "ingest_runs_finished_after_started",
+      sql`${t.finishedAt} IS NULL OR ${t.finishedAt} >= ${t.startedAt}`,
+    ),
   ],
 );
 
-export const userSettings = pgTable("user_settings", {
-  userId: text("user_id")
-    .primaryKey()
-    .references(() => user.id, { onDelete: "cascade" }),
-  provider: text("provider").notNull(),
-  model: text("model").notNull(),
-  apiKeyCipher: text("api_key_cipher"),
-});
+export const userSettings = pgTable(
+  "user_settings",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    apiKeyCipher: text("api_key_cipher"),
+  },
+  (t) => [
+    check("user_settings_provider_nonempty", sql`length(${t.provider}) > 0`),
+    check("user_settings_model_nonempty", sql`length(${t.model}) > 0`),
+  ],
+);
 
 export const userSources = pgTable(
   "user_sources",
@@ -158,6 +176,10 @@ export const userSources = pgTable(
     uniqueIndex("user_sources_user_repo_unique")
       .using("btree", t.userId, sql`(${t.config} ->> 'repo')`)
       .where(sql`${t.type} = 'github'`),
+    check(
+      "user_sources_repo_format",
+      sql`jsonb_typeof(${t.config}) = 'object' AND ${t.config} ->> 'repo' ~ '^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$'`,
+    ),
   ],
 );
 
@@ -176,6 +198,10 @@ export const userNotifications = pgTable(
   (t) => [
     index("user_notifications_user_id_idx").on(t.userId),
     index("user_notifications_enabled_idx").on(t.userId).where(sql`enabled`),
+    check(
+      "user_notifications_config_shape",
+      sql`jsonb_typeof(${t.config}) = 'object' AND (NOT (${t.config} ? 'minSeverity') OR ${t.config} ->> 'minSeverity' ~ '^[1-5]$')`,
+    ),
   ],
 );
 

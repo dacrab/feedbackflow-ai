@@ -1,0 +1,9 @@
+ALTER TABLE "feedback_analyses" ADD CONSTRAINT "analysis_topics_array" CHECK (jsonb_typeof("feedback_analyses"."topics") = 'array');--> statement-breakpoint
+ALTER TABLE "feedback_items" ADD CONSTRAINT "feedback_items_source_nonempty" CHECK (length("feedback_items"."source") > 0);--> statement-breakpoint
+ALTER TABLE "feedback_items" ADD CONSTRAINT "feedback_items_external_id_nonempty" CHECK (length("feedback_items"."external_id") > 0);--> statement-breakpoint
+ALTER TABLE "ingest_runs" ADD CONSTRAINT "ingest_runs_counts_nonnegative" CHECK (("ingest_runs"."fetched" IS NULL OR "ingest_runs"."fetched" >= 0) AND ("ingest_runs"."inserted" IS NULL OR "ingest_runs"."inserted" >= 0) AND ("ingest_runs"."analyzed" IS NULL OR "ingest_runs"."analyzed" >= 0));--> statement-breakpoint
+ALTER TABLE "ingest_runs" ADD CONSTRAINT "ingest_runs_finished_after_started" CHECK ("ingest_runs"."finished_at" IS NULL OR "ingest_runs"."finished_at" >= "ingest_runs"."started_at");--> statement-breakpoint
+ALTER TABLE "user_notifications" ADD CONSTRAINT "user_notifications_config_shape" CHECK (jsonb_typeof("user_notifications"."config") = 'object' AND (NOT ("user_notifications"."config" ? 'minSeverity') OR "user_notifications"."config" ->> 'minSeverity' ~ '^[1-5]$'));--> statement-breakpoint
+ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_provider_nonempty" CHECK (length("user_settings"."provider") > 0);--> statement-breakpoint
+ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_model_nonempty" CHECK (length("user_settings"."model") > 0);--> statement-breakpoint
+ALTER TABLE "user_sources" ADD CONSTRAINT "user_sources_repo_format" CHECK (jsonb_typeof("user_sources"."config") = 'object' AND "user_sources"."config" ->> 'repo' ~ '^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$');
