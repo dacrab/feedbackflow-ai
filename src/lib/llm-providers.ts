@@ -48,4 +48,7 @@ export const LLM_PROVIDERS = [
 ] as const;
 
 export type LLMProvider = (typeof LLM_PROVIDERS)[number]["id"];
-export const LLM_PROVIDER_IDS = LLM_PROVIDERS.map((p) => p.id) as [LLMProvider, ...LLMProvider[]];
+export const LLM_PROVIDER_IDS: readonly [LLMProvider, ...LLMProvider[]] = [
+  LLM_PROVIDERS[0].id,
+  ...LLM_PROVIDERS.slice(1).map((p) => p.id),
+];

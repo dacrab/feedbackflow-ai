@@ -5,12 +5,13 @@ import { cache } from "react";
 import { db } from "@/db/client";
 import { feedbackAnalyses, feedbackItems } from "@/db/schema";
 import { MAX_SEARCH_TERM_LENGTH } from "@/lib/constants";
-import type {
-  FeedbackAnalysis,
-  FeedbackItemWithAnalysis,
-  FeedbackStatus,
-  InboxSort,
-  Sentiment,
+import {
+  type FeedbackAnalysis,
+  type FeedbackItemWithAnalysis,
+  type FeedbackStatus,
+  type InboxSort,
+  type Sentiment,
+  TopicsSchema,
 } from "@/lib/types";
 import { escapeLike } from "@/lib/utils";
 
@@ -81,7 +82,7 @@ function mapFeedbackRow(row: FeedbackRow): FeedbackItemWithAnalysis {
     analysis: hasAnalysis(row)
       ? {
           sentiment: row.sentiment,
-          topics: row.topics,
+          topics: TopicsSchema.parse(row.topics),
           severityScore: row.severityScore,
           summary: row.summary,
           status: row.status,

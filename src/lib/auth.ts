@@ -1,17 +1,14 @@
 import "server-only";
 
 import { createNeonAuth } from "@neon/auth/next/server";
+import { authEnv } from "@/lib/env";
 
-function requiredEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is required`);
-  return value;
-}
+const { NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET } = authEnv();
 
 export const auth = createNeonAuth({
-  baseUrl: requiredEnv("NEON_AUTH_BASE_URL"),
+  baseUrl: NEON_AUTH_BASE_URL,
   cookies: {
-    secret: requiredEnv("NEON_AUTH_COOKIE_SECRET"),
+    secret: NEON_AUTH_COOKIE_SECRET,
     sessionDataTtl: 300,
   },
   logLevel: "warn",

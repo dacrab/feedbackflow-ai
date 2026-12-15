@@ -17,7 +17,7 @@ import {
   type SyncStats,
 } from "@/lib/services/ingest/runs";
 import { notifyHighSeverityFeedback } from "@/lib/services/notification-service";
-import type { OnProgress } from "@/lib/types";
+import { GitHubSourceConfigSchema, type OnProgress } from "@/lib/types";
 
 type IngestSourceRow = Pick<
   typeof userSources.$inferSelect,
@@ -64,7 +64,8 @@ async function loadSources(options: RunIngestOptions): Promise<Map<string, Inges
 
   const byUser = new Map<string, IngestSourceRow[]>();
   for (const row of rows) {
-    byUser.set(row.userId, [...(byUser.get(row.userId) ?? []), row]);
+    const source = { ...row, config: GitHubSourceConfigSchema.parse(row.config) };
+    byUser.set(row.userId, [...(byUser.get(row.userId) ?? []), source]);
   }
   return byUser;
 }

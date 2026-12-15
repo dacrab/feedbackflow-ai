@@ -20,16 +20,11 @@ const SORT_LABELS: Record<InboxSort, string> = {
   severity_asc: "severity ↑",
 };
 
-const SearchParamsSchema = z.object({
-  sentiment: z.enum(SENTIMENT_OPTIONS).optional(),
-  status: z.enum(FEEDBACK_STATUS_OPTIONS).optional(),
-  topic: z.string().max(MAX_SEARCH_TERM_LENGTH).optional(),
-  q: z.string().max(MAX_SEARCH_TERM_LENGTH).optional(),
-  sort: z.enum(INBOX_SORT_OPTIONS).optional(),
-  page: z.coerce.number().int().min(1).optional(),
-});
-
-type SearchParams = z.infer<typeof SearchParamsSchema>;
+const textFilterSchema = z.string().max(MAX_SEARCH_TERM_LENGTH);
+const sentimentSchema = z.enum(SENTIMENT_OPTIONS);
+const statusSchema = z.enum(FEEDBACK_STATUS_OPTIONS);
+const sortSchema = z.enum(INBOX_SORT_OPTIONS);
+const pageSchema = z.coerce.number().int().min(1);
 
 const FILTER_KEYS = ["q", "sentiment", "status", "topic"] as const;
 const DEFAULT_SORT: InboxSort = "created_desc";
@@ -58,24 +53,22 @@ function Pager({
 }
 
 function parseInboxParams(raw: Record<string, string | string[] | undefined>) {
-  const shape = SearchParamsSchema.shape;
-  const pick = <K extends keyof SearchParams>(key: K): SearchParams[K] => {
-    const value = raw[key];
+  function pick<T>(schema: z.ZodType<T>, value: unknown): T | undefined {
     if (typeof value !== "string" || value === "") return undefined;
-    const parsed = shape[key].safeParse(value);
-    return parsed.success ? (parsed.data as SearchParams[K]) : undefined;
-  };
+    const parsed = schema.safeParse(value);
+    return parsed.success ? parsed.data : undefined;
+  }
 
   const filters = {
-    q: pick("q"),
-    sentiment: pick("sentiment"),
-    status: pick("status"),
-    topic: pick("topic"),
+    q: pick(textFilterSchema, raw["q"]),
+    sentiment: pick(sentimentSchema, raw["sentiment"]),
+    status: pick(statusSchema, raw["status"]),
+    topic: pick(textFilterSchema, raw["topic"]),
   };
   return {
     filters,
-    sort: pick("sort") ?? DEFAULT_SORT,
-    page: pick("page") ?? 1,
+    sort: pick(sortSchema, raw["sort"]) ?? DEFAULT_SORT,
+    page: pick(pageSchema, raw["page"]) ?? 1,
     hasFilters: FILTER_KEYS.some((key) => filters[key] !== undefined),
   };
 }

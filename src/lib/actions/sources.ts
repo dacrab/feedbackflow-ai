@@ -9,7 +9,7 @@ import { db } from "@/db/client";
 import { feedbackItems, userSources } from "@/db/schema";
 import { encrypt } from "@/lib/crypto";
 import { runIngest } from "@/lib/services/ingest-service";
-import { uuidSchema } from "@/lib/types";
+import { GitHubSourceConfigSchema, uuidSchema } from "@/lib/types";
 import { escapeLike } from "@/lib/utils";
 import { isUniqueViolation, parse, requireUser, secretSchema } from "./guard";
 
@@ -80,6 +80,7 @@ export async function deleteSource(id: string) {
     .where(and(eq(userSources.id, sourceId), eq(userSources.userId, userId)))
     .limit(1);
   if (!source) return;
+  const repo = GitHubSourceConfigSchema.parse(source.config).repo;
 
   // Items are keyed `${repo}#${issueId}`, so the prefix identifies exactly this
   // source's rows; without this a removed repo lives on in the inbox and
@@ -90,7 +91,7 @@ export async function deleteSource(id: string) {
         eq(feedbackItems.userId, userId),
         // escapeLike so a repo name containing `_` or `%` cannot match (and
         // delete) another source's items.
-        sql`${feedbackItems.externalId} LIKE ${`${escapeLike(source.config.repo)}#%`} ESCAPE '\\'`,
+        sql`${feedbackItems.externalId} LIKE ${`${escapeLike(repo)}#%`} ESCAPE '\\'`,
       ),
     );
     await tx.delete(userSources).where(eq(userSources.id, sourceId));

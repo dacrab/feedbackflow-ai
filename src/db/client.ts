@@ -1,15 +1,12 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
+import { databaseEnv } from "@/lib/env";
 
 let _db: ReturnType<typeof drizzle> | undefined;
 
 // Lazy, so `next build` (no DATABASE_URL) does not throw at import time.
 function getDb() {
-  if (!_db) {
-    const url = process.env["DATABASE_URL"];
-    if (!url) throw new Error("DATABASE_URL required");
-    _db = drizzle(neon(url));
-  }
+  if (!_db) _db = drizzle(neon(databaseEnv().DATABASE_URL));
   return _db;
 }
 

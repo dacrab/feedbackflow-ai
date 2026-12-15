@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { timingSafeEqual } from "@/lib/crypto";
+import { cronEnv } from "@/lib/env";
 import { type RateLimitConfig, rateLimit } from "@/lib/rate-limit";
 import { ensureUserProfile } from "@/lib/services/user-service";
 
@@ -37,7 +38,7 @@ export async function requireAuth(): Promise<string> {
 
 /** Fails closed so a missing secret cannot leave the cron endpoints open. */
 export function requireCron(req: Request): Response | undefined {
-  const cronSecret = process.env["CRON_SECRET"];
+  const { CRON_SECRET: cronSecret } = cronEnv();
   const authHeader = req.headers.get("authorization");
   if (
     cronSecret &&

@@ -2,6 +2,7 @@ import "server-only";
 
 import crypto from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
+import { encryptionEnv } from "@/lib/env";
 
 /** HKDF `info`. A stored-key derivation parameter, not display text: changing it
  *  invalidates every provider key already encrypted in the database, so it is
@@ -16,9 +17,8 @@ let key: Buffer | null = null;
 
 function getKey(): Buffer {
   if (key) return key;
-  const secret = process.env["ENCRYPTION_KEY"];
-  if (!secret) throw new Error("ENCRYPTION_KEY is required");
-  key = Buffer.from(crypto.hkdfSync("sha256", secret, "", HKDF_INFO, KEY_BYTES));
+  const { ENCRYPTION_KEY } = encryptionEnv();
+  key = Buffer.from(crypto.hkdfSync("sha256", ENCRYPTION_KEY, "", HKDF_INFO, KEY_BYTES));
   return key;
 }
 

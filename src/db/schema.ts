@@ -15,19 +15,16 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { FEEDBACK_STATUS_OPTIONS, SENTIMENT_OPTIONS } from "@/lib/types";
+import {
+  FEEDBACK_STATUS_OPTIONS,
+  type GitHubSourceConfig,
+  SENTIMENT_OPTIONS,
+  type SlackNotificationConfig,
+} from "@/lib/types";
 
 export const sentimentEnum = pgEnum("sentiment_type", SENTIMENT_OPTIONS);
 export const analysisStatusEnum = pgEnum("analysis_status", FEEDBACK_STATUS_OPTIONS);
 export const sourceTypeEnum = pgEnum("source_type", ["github"]);
-
-export interface GitHubSourceConfig {
-  repo: string;
-}
-
-export interface SlackNotificationConfig {
-  minSeverity?: number;
-}
 
 export const user = pgTable(
   "user",

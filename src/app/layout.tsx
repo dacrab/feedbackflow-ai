@@ -5,12 +5,13 @@ import { headers } from "next/headers";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 import { APP_NAME } from "@/lib/constants";
+import { appUrlEnv } from "@/lib/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "AI-powered feedback analysis and insights",
-  metadataBase: new URL(process.env["NEXT_PUBLIC_APP_URL"] ?? "http://localhost:3000"),
+  metadataBase: new URL(appUrlEnv().NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   icons: { icon: "/icon.svg" },
 };
 

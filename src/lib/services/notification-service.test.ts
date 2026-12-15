@@ -78,6 +78,14 @@ describe("notifyHighSeverityFeedback", () => {
     expect(sent).toHaveLength(0);
   });
 
+  it("skips webhooks whose stored config is malformed", async () => {
+    hookRows = [["a", { minSeverity: "high" }]];
+
+    await notifyHighSeverityFeedback("me", [analysis(5)]);
+
+    expect(sent).toHaveLength(0);
+  });
+
   it("only notifies webhooks whose threshold the item meets", async () => {
     hookRows = [
       ["a", { minSeverity: 2 }],

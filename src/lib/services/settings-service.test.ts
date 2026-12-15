@@ -86,6 +86,15 @@ describe("getSettingsData", () => {
     expect(d.hooks).toEqual([]);
   });
 
+  it("rejects malformed stored configs instead of trusting JSONB assertions", async () => {
+    sourceRows = [["s1", "github", { repo: "" }, true, null]];
+    await expect(getSettingsData("me")).rejects.toThrow();
+
+    sourceRows = [];
+    hookRows = [["h1", { minSeverity: 9 }, true]];
+    await expect(getSettingsData("me")).rejects.toThrow();
+  });
+
   it("scopes every statement to the caller", async () => {
     await getSettingsData("user-7");
 

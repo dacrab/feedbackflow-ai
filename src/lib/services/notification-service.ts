@@ -6,7 +6,7 @@ import { db } from "@/db/client";
 import { feedbackAnalyses, userNotifications } from "@/db/schema";
 import { DIGEST_WINDOW_HOURS, HIGH_SEVERITY_THRESHOLD, MAX_SEVERITY } from "@/lib/constants";
 import { tryDecrypt } from "@/lib/crypto";
-import type { Analysis } from "@/lib/types";
+import { type Analysis, SlackNotificationConfigSchema } from "@/lib/types";
 
 interface WebhookEntry {
   url: string;
@@ -58,7 +58,10 @@ async function getWebhooks(userId: string): Promise<WebhookEntry[]> {
 
   return rows.flatMap((h) => {
     const url = tryDecrypt(h.secretCipher, "get-webhooks-decrypt");
-    return url ? [{ url, minSeverity: h.config.minSeverity ?? HIGH_SEVERITY_THRESHOLD }] : [];
+    if (!url) return [];
+    const config = SlackNotificationConfigSchema.safeParse(h.config);
+    if (!config.success) return [];
+    return [{ url, minSeverity: config.data.minSeverity ?? HIGH_SEVERITY_THRESHOLD }];
   });
 }
 

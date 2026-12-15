@@ -49,15 +49,19 @@ export function isPrivateHost(hostname: string): boolean {
   return isPrivateV4(a, b);
 }
 
+function errorCode(err: unknown): string | undefined {
+  if (typeof err !== "object" || err === null || !("code" in err)) return undefined;
+  return typeof err.code === "string" ? err.code : undefined;
+}
+
+function errorCause(err: unknown): unknown {
+  if (typeof err !== "object" || err === null || !("cause" in err)) return undefined;
+  return err.cause;
+}
+
 /** Drizzle puts the pg code on `cause` when it wraps a driver error. */
 export function isUniqueViolation(err: unknown): boolean {
-  const code = (e: unknown) =>
-    typeof e === "object" && e !== null && "code" in e ? (e as { code?: string }).code : undefined;
-  const cause = (e: unknown) =>
-    typeof e === "object" && e !== null && "cause" in e
-      ? (e as { cause?: unknown }).cause
-      : undefined;
-  return code(err) === "23505" || code(cause(err)) === "23505";
+  return errorCode(err) === "23505" || errorCode(errorCause(err)) === "23505";
 }
 
 /** Bounds the plaintext of any stored credential (LLM key, GitHub token);

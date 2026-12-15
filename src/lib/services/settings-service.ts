@@ -4,7 +4,12 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { ingestRuns, userNotifications, userSettings, userSources } from "@/db/schema";
 import type { LLMProvider } from "@/lib/llm-providers";
-import { type IngestRunSummary, isLLMProvider } from "@/lib/types";
+import {
+  GitHubSourceConfigSchema,
+  type IngestRunSummary,
+  isLLMProvider,
+  SlackNotificationConfigSchema,
+} from "@/lib/types";
 
 export type SourceRow = Pick<
   typeof userSources.$inferSelect,
@@ -25,7 +30,7 @@ interface SettingsData {
 }
 
 export async function getSettingsData(userId: string): Promise<SettingsData> {
-  const [[settingsRow], sources, hooks, [lastRun]] = await Promise.all([
+  const [[settingsRow], sourceRows, hookRows, [lastRun]] = await Promise.all([
     db
       .select({
         provider: userSettings.provider,
@@ -79,8 +84,14 @@ export async function getSettingsData(userId: string): Promise<SettingsData> {
           hasKey: !!settingsRow.apiKeyCipher,
         }
       : null,
-    sources,
-    hooks,
+    sources: sourceRows.map((row) => ({
+      ...row,
+      config: GitHubSourceConfigSchema.parse(row.config),
+    })),
+    hooks: hookRows.map((row) => ({
+      ...row,
+      config: SlackNotificationConfigSchema.parse(row.config),
+    })),
     lastRun: lastRun ?? null,
   };
 }

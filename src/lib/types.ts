@@ -3,6 +3,16 @@ import type { ingestRuns } from "@/db/schema";
 import { LLM_MAX_TOPICS, MAX_SEVERITY } from "@/lib/constants";
 import { LLM_PROVIDER_IDS, type LLMProvider } from "@/lib/llm-providers";
 
+export const GitHubSourceConfigSchema = z.object({ repo: z.string().min(1) });
+export type GitHubSourceConfig = z.infer<typeof GitHubSourceConfigSchema>;
+
+export const SlackNotificationConfigSchema = z.object({
+  minSeverity: z.number().int().min(1).max(MAX_SEVERITY).optional(),
+});
+export type SlackNotificationConfig = z.infer<typeof SlackNotificationConfigSchema>;
+
+export const TopicsSchema = z.array(z.string());
+
 export const SENTIMENT_OPTIONS = ["positive", "neutral", "negative"] as const;
 export type Sentiment = (typeof SENTIMENT_OPTIONS)[number];
 
@@ -20,7 +30,7 @@ export const uuidSchema = z.uuid();
  *  validates the model output, and every downstream type is inferred from it. */
 export const AnalysisSchema = z.object({
   sentiment: z.enum(SENTIMENT_OPTIONS),
-  topics: z.array(z.string()).min(1).max(LLM_MAX_TOPICS),
+  topics: TopicsSchema.min(1).max(LLM_MAX_TOPICS),
   severity_score: z.number().int().min(1).max(MAX_SEVERITY),
   summary: z.string().min(5).max(200),
 });
