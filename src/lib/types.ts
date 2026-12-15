@@ -44,8 +44,7 @@ export interface FeedbackAnalysis extends Omit<Analysis, "severity_score"> {
 export interface FeedbackItemWithAnalysis {
   id: string;
   source: string;
-  /** Full text from the detail query; truncated to a preview in list results,
-   *  so a caller that needs the whole body must read the detail query. */
+  /** Truncated to a preview in list results; the detail query returns the full text. */
   rawContent: string;
   createdAt: string;
   analysis: FeedbackAnalysis | null;
@@ -64,8 +63,7 @@ export function isFeedbackStatus(val: unknown): val is FeedbackStatus {
   return FeedbackStatusSchema.safeParse(val).success;
 }
 
-/** Stages /api/sync emits. Validated at the SSE boundary and used for the
- *  client's stage table, so a typo is rejected rather than misrendered. */
+/** Stages /api/sync emits; validated at the SSE boundary and used by the client. */
 export const SYNC_STAGES = [
   "fetching",
   "analyzing",

@@ -11,9 +11,7 @@ function generateNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-/** Sentry serves ingest from a per-region host (`o123.ingest.de.sentry.io` for
- *  the EU) and a wildcard matches one label only, so each region is listed;
- *  otherwise every browser event is dropped by the CSP. */
+/** Sentry ingest hosts are per-region; each region must be listed or its events are blocked. */
 const SENTRY_INGEST = [
   "https://*.ingest.sentry.io",
   "https://*.ingest.us.sentry.io",
@@ -23,12 +21,10 @@ const SENTRY_INGEST = [
   "wss://*.ingest.de.sentry.io",
 ];
 
-export function contentSecurityPolicy(nonce: string, production: boolean): string {
+function contentSecurityPolicy(nonce: string, production: boolean): string {
   return [
     `default-src 'self'`,
-    // strict-dynamic: the nonce'd bundle may load further chunks (Next's
-    // route-level scripts, Sentry's client) without listing every file. Dev
-    // builds and React refresh need eval; production must not have it.
+    // strict-dynamic lets the nonce'd bundle load chunks; eval is dev-only.
     [
       "script-src 'self' 'strict-dynamic'",
       `'nonce-${nonce}'`,
@@ -62,7 +58,6 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Static assets carry no scripts of their own and are immutable, so skipping
-  // them keeps the per-request nonce off the hot path.
+  // Static assets carry no scripts, so skip them to keep the nonce off the hot path.
   matcher: ["/((?!_next/static|_next/image|_static|_vercel|favicon|icon).*)"],
 };

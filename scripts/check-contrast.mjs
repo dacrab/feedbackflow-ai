@@ -50,8 +50,8 @@ const contrast = (a, b) => {
 
 // Text colors render on --color-card; the auth panel paints --color-foreground.
 const MODES = [
-  { scope: ".dark {", suffix: "dark", card: { l: 0.14, c: 0, h: 0 } },
-  { scope: "@theme {", suffix: "light", card: { l: 1, c: 0, h: 0 } },
+  { scope: ".dark {", suffix: "dark" },
+  { scope: "@theme {", suffix: "light" },
 ];
 
 const TEXT = ["good", "warn", "danger", "info", "accent", "muted-foreground"];
@@ -65,16 +65,17 @@ const check = (label, fg, bg, min) => {
 };
 
 for (const mode of MODES) {
+  const card = token(mode.scope, "card");
   for (const name of TEXT)
-    check(`${name} on card (${mode.suffix})`, token(mode.scope, name), mode.card, AA_TEXT);
+    check(`${name} on card (${mode.suffix})`, token(mode.scope, name), card, AA_TEXT);
   for (const name of NON_TEXT)
-    check(`${name} (${mode.suffix})`, token(mode.scope, name), mode.card, AA_NON_TEXT);
+    check(`${name} (${mode.suffix})`, token(mode.scope, name), card, AA_NON_TEXT);
   for (const name of CHART)
-    check(`${name} fill (${mode.suffix})`, token(mode.scope, name), mode.card, AA_NON_TEXT);
+    check(`${name} fill (${mode.suffix})`, token(mode.scope, name), card, AA_NON_TEXT);
 
   // The auth panel inverts per mode, so its text sits on --color-foreground.
   const panel = token(mode.scope, "foreground");
-  for (const name of ["inverse-muted", "inverse-subtle", "inverse-accent"]) {
+  for (const name of ["inverse-muted", "inverse-subtle"]) {
     check(`${name} on panel (${mode.suffix})`, token(mode.scope, name), panel, AA_TEXT);
   }
 }

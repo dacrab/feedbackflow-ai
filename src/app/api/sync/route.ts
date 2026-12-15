@@ -4,8 +4,7 @@ import { RATE_LIMITS, SYNC_FAILED_MESSAGE } from "@/lib/constants";
 import { runIngest } from "@/lib/services/ingest-service";
 import type { SyncStage } from "@/lib/types";
 
-// Literal, not imported: Next's static extraction rejects identifiers. See
-// /api/cron for the same value and the reason it cannot be shared.
+// Literal: Next's static extraction rejects identifiers (see /api/cron).
 export const maxDuration = 300;
 
 export async function POST(req: Request) {
@@ -59,8 +58,7 @@ export async function POST(req: Request) {
   return new Response(stream, {
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
-      // X-Accel-Buffering: a buffering proxy would hold every event until
-      // the stream closes.
+      // A buffering proxy would hold every event until the stream closes.
       "Cache-Control": "no-store, no-transform",
       "X-Accel-Buffering": "no",
     },

@@ -73,9 +73,6 @@ export const formatDateUTC = (iso: string) =>
 const MINUTE_SEC = 60;
 const HOUR_SEC = 60 * MINUTE_SEC;
 const DAY_SEC = 24 * HOUR_SEC;
-const HOUR_MS = HOUR_SEC * 1000;
-
-export const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR_MS);
 
 export function timeAgo(date: Date | string): string {
   const s = Math.floor((Date.now() - new Date(date).getTime()) / 1000);

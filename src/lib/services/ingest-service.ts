@@ -12,7 +12,6 @@ import { fetchGithubIssues } from "@/lib/services/ingest/github";
 import {
   claimRun,
   finalizeRun,
-  newStats,
   reclaimStaleRuns,
   type SyncStats,
 } from "@/lib/services/ingest/runs";
@@ -31,9 +30,7 @@ interface RunIngestResult {
   fetched: number;
   inserted: number;
   analyzed: number;
-  /** False if any tenant hit a fatal provider error, was skipped because a run
-   *  was already in flight, or was cancelled. Transient per-item errors do not
-   *  flip it. */
+  /** False on tenant errors, skipped runs, or cancellation; per-item transient errors don't flip it. */
   ok: boolean;
 }
 
@@ -185,7 +182,7 @@ export async function runIngest(options: RunIngestOptions = {}): Promise<RunInge
       continue;
     }
 
-    const stats = newStats();
+    const stats: SyncStats = { fetched: 0, inserted: 0, analyzed: 0, hasError: false, error: null };
     try {
       await syncUser({
         userId,

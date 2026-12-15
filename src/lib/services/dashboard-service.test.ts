@@ -61,8 +61,10 @@ describe("getDashboard", () => {
     expect(d.positiveShare).toBe(40);
     // Unrounded DB average, formatted to one decimal once.
     expect(d.avgSeverity).toBe("3.1");
-    expect(d.trendLabels).toHaveLength(2);
-    expect(d.trendValues).toEqual([4, 6]);
+    expect(d.trend).toEqual([
+      { name: "06-01", value: 4 },
+      { name: "06-02", value: 6 },
+    ]);
     expect(d.trendDelta).toBe(2);
     expect(d.topTopics).toEqual([
       { topic: "billing", value: 5 },
@@ -80,7 +82,7 @@ describe("getDashboard", () => {
     expect(d.total).toBe(0);
     expect(d.positiveShare).toBe(0);
     expect(d.avgSeverity).toBe("0.0");
-    expect(d.trendLabels).toEqual([]);
+    expect(d.trend).toEqual([]);
     expect(d.trendDelta).toBe(0);
     expect(d.topTopics).toEqual([]);
   });

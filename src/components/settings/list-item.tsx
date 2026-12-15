@@ -1,9 +1,5 @@
 import { Button, Input, Panel, StatusDot } from "@/components/ui/ui";
 
-function EnabledStatus({ enabled }: { enabled: boolean }) {
-  return <StatusDot tone={enabled ? "ok" : "idle"}>{enabled ? "enabled" : "disabled"}</StatusDot>;
-}
-
 /** One toggleable, deletable resource. Both settings lists are this shape. */
 export function ResourceRow({
   title,
@@ -28,7 +24,7 @@ export function ResourceRow({
         <div className="min-w-0 space-y-0.5">
           <p className="truncate text-sm font-medium">{title}</p>
           <div className="flex items-center gap-2">
-            <EnabledStatus enabled={enabled} />
+            <StatusDot tone={enabled ? "ok" : "idle"}>{enabled ? "enabled" : "disabled"}</StatusDot>
             {meta}
           </div>
         </div>

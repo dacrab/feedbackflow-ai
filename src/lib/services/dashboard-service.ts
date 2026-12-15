@@ -13,18 +13,10 @@ interface DashboardData {
   positiveShare: number;
   highSeverity: number;
   avgSeverity: string;
-  trendLabels: string[];
-  trendValues: number[];
+  trend: Array<{ name: string; value: number }>;
   trendDelta: number;
   topTopics: Array<{ topic: string; value: number }>;
   severityHist: Record<number, number>;
-}
-
-function buildSeverityHist(rows: Array<{ score: number; cnt: number }>): Record<number, number> {
-  const hist: Record<number, number> = {};
-  for (let i = 1; i <= MAX_SEVERITY; i++) hist[i] = 0;
-  for (const r of rows) hist[r.score] = r.cnt;
-  return hist;
 }
 
 const WINDOW_DAYS = 30;
@@ -33,14 +25,10 @@ const TOP_TOPICS = 10;
 export async function getDashboard(userId: string): Promise<DashboardData> {
   const since = new Date(Date.now() - WINDOW_DAYS * DAY_MS);
   const sinceDay = sql`${since}::date`;
-  // Bucket on when the feedback was filed, not when we scraped it, so a
-  // backfilled repo does not render as a one-day spike. Matches the trend and
-  // topic views, which also use original_timestamp.
+  // Bucket on filing time (original_timestamp), so backfills don't spike one day.
   const base = and(eq(feedbackItems.userId, userId), gte(feedbackItems.originalTimestamp, since));
 
-  // One aggregate row in SQL (FILTER counts) instead of per-sentiment rows
-  // weighted back together in JS; AVG is unrounded here, formatted once below.
-  // No GROUP BY, so an empty window still yields one all-zero row.
+  // One FILTER aggregate row; no GROUP BY so an empty window is one zero row.
   const [summaryRows, severityRows, trendRows, topicRows] = await Promise.all([
     db
       .select({
@@ -96,12 +84,9 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
   const avgSeverity = Number(summary?.avgSeverity ?? 0).toFixed(1);
   const highSeverity = summary?.highSeverity ?? 0;
 
-  const severityHist = buildSeverityHist(severityRows);
-
-  const topTopics = topicRows.map((r) => ({
-    topic: r.topic,
-    value: r.cnt,
-  }));
+  const severityHist: Record<number, number> = {};
+  for (let i = 1; i <= MAX_SEVERITY; i++) severityHist[i] = 0;
+  for (const r of severityRows) severityHist[r.score] = r.cnt;
 
   const lastTrend = trendRows.at(-1);
 
@@ -114,10 +99,9 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
     highSeverity,
     avgSeverity,
     // "2026-06-15" -> "06-15" (chart axis label; the year is always the current one).
-    trendLabels: trendRows.map((r) => r.day.slice(5)),
-    trendValues: trendRows.map((r) => r.cnt),
+    trend: trendRows.map((r) => ({ name: r.day.slice(5), value: r.cnt })),
     trendDelta: lastTrend?.delta ?? 0,
-    topTopics,
+    topTopics: topicRows.map((r) => ({ topic: r.topic, value: r.cnt })),
     severityHist,
   };
 }

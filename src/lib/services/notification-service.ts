@@ -19,7 +19,7 @@ function slackEscape(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-// One digest is a summary; more rows than anyone reads just bloat the payload.
+// One digest is a summary; extra rows only bloat the payload.
 const DIGEST_MAX_ROWS = 20;
 
 // Slack rejects payloads over ~4000 characters; stay well under that.

@@ -40,7 +40,6 @@ const feedbackDetailQuery = (userId: string, itemId: string) =>
 
 type FeedbackRow = Awaited<ReturnType<typeof feedbackDetailQuery>>[number];
 
-/** Optional fields are explicit so callers can omit them. */
 interface FeedbackFilters {
   sentiment?: Sentiment | undefined;
   status?: FeedbackStatus | undefined;
@@ -97,7 +96,6 @@ export async function getFeedbackItems(
 ): Promise<{ items: FeedbackItemWithAnalysis[]; total: number }> {
   const { limit, offset, filters = {} } = options;
 
-  // One CTE feeds both the page and its filtered total.
   const page = db.$with("page").as(
     db
       .select(feedbackSelect)
@@ -131,7 +129,7 @@ export async function getFeedbackItems(
     db.with(page).select(preview).from(page).orderBy(orderBy).limit(limit).offset(offset),
   ]);
 
-  return { items: rows.map(mapFeedbackRow), total: Number(countRows[0]?.total ?? 0) };
+  return { items: rows.map(mapFeedbackRow), total: countRows[0]?.total ?? 0 };
 }
 
 // Shared between generateMetadata and the page body for the same render.

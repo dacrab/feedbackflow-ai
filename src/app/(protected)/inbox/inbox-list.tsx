@@ -21,7 +21,6 @@ import { formatDateUTC } from "@/lib/utils";
 
 const BULK_STATUSES: readonly Exclude<FeedbackStatus, "New">[] = ["Acknowledged", "Actioned"];
 
-/** Client-side selection for the rows and the bulk action bar. */
 export function InboxList({ items }: { items: FeedbackItemWithAnalysis[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const { run, pending: isPending } = useAction();

@@ -29,8 +29,7 @@ function isPrivateV4(a: number, b: number): boolean {
   );
 }
 
-/** Blocks loopback, RFC1918, link-local, unique-local and cloud-metadata
- *  targets, so a stored webhook URL cannot reach internal infrastructure. */
+/** Blocks loopback, RFC1918, link-local, unique-local and metadata targets. */
 export function isPrivateHost(hostname: string): boolean {
   const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal"))
@@ -49,24 +48,14 @@ export function isPrivateHost(hostname: string): boolean {
   return isPrivateV4(a, b);
 }
 
-function errorCode(err: unknown): string | undefined {
-  if (typeof err !== "object" || err === null || !("code" in err)) return undefined;
-  return typeof err.code === "string" ? err.code : undefined;
-}
-
-function errorCause(err: unknown): unknown {
-  if (typeof err !== "object" || err === null || !("cause" in err)) return undefined;
-  return err.cause;
-}
-
 /** Drizzle puts the pg code on `cause` when it wraps a driver error. */
 export function isUniqueViolation(err: unknown): boolean {
-  return errorCode(err) === "23505" || errorCode(errorCause(err)) === "23505";
+  if (typeof err !== "object" || err === null) return false;
+  if ("code" in err && err.code === "23505") return true;
+  return "cause" in err && isUniqueViolation(err.cause);
 }
 
-/** Bounds the plaintext of any stored credential (LLM key, GitHub token);
- *  keys are encrypted before they reach the database, so the stored value is
- *  longer than what this allows in. */
+/** Bounds plaintext credentials; ciphertext is longer than the plaintext. */
 const SECRET_MAX_LENGTH = 512;
 export const secretSchema = z.string().max(SECRET_MAX_LENGTH);
 

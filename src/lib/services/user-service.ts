@@ -12,11 +12,8 @@ interface SessionProfile {
 
 const columns = { id: user.id, email: user.email, name: user.name };
 
-/** Mirrors the signed-in Neon Auth account into the app's user row. The
- *  provider id is the only identity key. Insert-or-read (not a no-op update):
- *  this runs on every session lookup, and an UPDATE per read churns a dead
- *  tuple each time. A conflict means the row exists — or a concurrent first
- *  insert just landed, which the follow-up select then sees. */
+/** Mirrors the Neon Auth account into the app user row. Insert-or-read avoids
+ *  churning a dead tuple on every session lookup; a conflict falls back to select. */
 export async function ensureUserProfile(input: SessionProfile): Promise<SessionProfile> {
   const email = input.email.trim().toLowerCase();
   const [row] = await db

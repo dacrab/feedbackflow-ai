@@ -2,7 +2,6 @@
 
 import { IconButton } from "@/components/ui/ui";
 
-/** Shared by the sidebar and the mobile tab bar so both sign out the same way. */
 export function LogoutButton({
   className,
   formClassName,

@@ -35,8 +35,7 @@ export function useSyncStream() {
     const id = crypto.randomUUID();
     setLogs((prev) => {
       const last = prev[prev.length - 1];
-      // Only coalesce into a progress line; otherwise a completed step
-      // (e.g. "fetched 100") gets erased by the next progress event.
+      // Only coalesce into a progress line so completed steps are not erased.
       if (progress && last?.progress) return [...prev.slice(0, -1), { ...last, msg, ok }];
       return [...prev, { id, msg, ok, progress }];
     });
@@ -73,8 +72,7 @@ export function useSyncStream() {
       toast.error(handleActionError(err, "sync failed"));
       push("sync failed", false);
     } finally {
-      // Only release state this run owns, so a late-finishing run cannot
-      // un-cancel or un-hide a newer one.
+      // Only release state this run owns, so a late run cannot undo a newer one.
       if (abortRef.current === ctrl) abortRef.current = null;
       setSyncing(false);
     }

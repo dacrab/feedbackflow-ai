@@ -30,10 +30,6 @@ export default async function DashboardPage() {
   const userId = await requireAuth();
   const m = await getDashboard(userId);
 
-  const trendData = m.trendLabels.map((label, i) => ({
-    name: label,
-    value: m.trendValues[i] ?? 0,
-  }));
   const sentimentData = [
     { name: "positive", value: m.positive, color: "var(--color-chart-4)" },
     { name: "neutral", value: m.neutral, color: "var(--color-muted-foreground)" },
@@ -61,7 +57,7 @@ export default async function DashboardPage() {
 
       <div className="grid gap-2 lg:grid-cols-2">
         <ChartCard label="trend">
-          <TrendChart data={trendData} />
+          <TrendChart data={m.trend} />
         </ChartCard>
         <ChartCard
           label="sentiment"

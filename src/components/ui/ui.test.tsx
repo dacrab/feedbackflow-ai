@@ -91,14 +91,9 @@ describe("Card", () => {
 });
 
 describe("Input", () => {
-  it("applies the sm size by default", () => {
+  it("applies the default field sizing", () => {
     render(<Input placeholder="default" />);
     expect(screen.getByPlaceholderText("default")).toHaveClass("h-8", "px-2");
-  });
-
-  it("accepts an explicit size", () => {
-    render(<Input size="xs" placeholder="small" />);
-    expect(screen.getByPlaceholderText("small")).toHaveClass("h-7");
   });
 });
 
@@ -106,11 +101,6 @@ describe("Button", () => {
   it("defaults to type=button so it cannot submit a form by accident", () => {
     render(<Button>click me</Button>);
     expect(screen.getByRole("button", { name: "click me" })).toHaveAttribute("type", "button");
-  });
-
-  it("renders children", () => {
-    render(<Button>click me</Button>);
-    expect(screen.getByRole("button", { name: "click me" })).toBeInTheDocument();
   });
 
   it("shows loading text when isLoading", () => {

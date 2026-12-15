@@ -5,9 +5,8 @@ import { z } from "zod";
 import { withRetry } from "@/lib/utils";
 
 const PER_PAGE = 100;
-/** Bounds pages per repo so a huge backlog cannot pin a user-triggered sync
- *  (and its SSE stream) for the whole maxDuration window. Hitting the cap exits
- *  like a normal completion: partial results are kept. */
+/** Bounds pages per repo so a huge backlog cannot pin a sync past maxDuration;
+ *  hitting the cap exits like a normal completion and keeps partial results. */
 const MAX_PAGES = 10;
 const MAX_RETRIES = 3;
 const RETRY_BASE_DELAY_MS = 400;
@@ -57,7 +56,6 @@ export async function fetchGithubIssues(repo: string, token?: string): Promise<G
       if (batch.length < PER_PAGE) break;
     } catch (e) {
       if (page === 1) throw e; // nothing fetched yet, so fail loudly
-      // Keep the pages already fetched; report the incomplete ingest.
       Sentry.captureException(e, { extra: { context: "github-page", repo, page } });
       break;
     }

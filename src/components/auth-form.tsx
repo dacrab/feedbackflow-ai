@@ -5,9 +5,7 @@ import { Button, Input, Muted, PageHeader } from "@/components/ui/ui";
 import { authClient } from "@/lib/auth-client";
 import { useAction } from "@/lib/use-action";
 
-/** Where a signed-in user lands. A full load rather than a router push: the
- *  server components above this page read the session cookie, and a soft
- *  navigation would keep the signed-out render it was sent. */
+/** Full load, not router.push: server components above read the session cookie. */
 const AFTER_AUTH_PATH = "/dashboard";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {

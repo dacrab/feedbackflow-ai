@@ -37,7 +37,6 @@
      use background/N: that composites to 2.7:1 in dark mode. */
   --color-inverse-muted: oklch(78% 0 0);
   --color-inverse-subtle: oklch(62% 0 0);
-  --color-inverse-accent: oklch(80% 0.17 150);
 }
 
 .dark {
@@ -57,7 +56,6 @@
 
   --color-inverse-muted: oklch(38% 0 0);
   --color-inverse-subtle: oklch(52% 0 0);
-  --color-inverse-accent: oklch(45% 0.17 150);
 }
 
 @layer base {

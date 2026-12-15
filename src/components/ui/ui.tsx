@@ -19,16 +19,8 @@ export const statusToneClass = {
 } as const;
 export type StatusTone = keyof typeof statusToneClass;
 
-export function StatusDot({
-  tone,
-  children,
-  className,
-}: {
-  tone: StatusTone;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return <span className={cn("text-xs", statusToneClass[tone], className)}>{children}</span>;
+export function StatusDot({ tone, children }: { tone: StatusTone; children: React.ReactNode }) {
+  return <span className={`text-xs ${statusToneClass[tone]}`}>{children}</span>;
 }
 
 export function SentimentBadge({
@@ -248,32 +240,29 @@ export function Rows({ className = "", ...props }: React.HTMLAttributes<HTMLDivE
 export function KeyValue({
   label,
   layout = "stack",
-  className = "",
   children,
 }: {
   label: string;
   layout?: "stack" | "row";
-  className?: string;
   children: React.ReactNode;
 }) {
   if (layout === "row") {
     return (
-      <div className={cn("flex justify-between gap-2", className)}>
+      <div className="flex justify-between gap-2">
         <dt className="text-muted-foreground">{label}</dt>
         <dd className="truncate">{children}</dd>
       </div>
     );
   }
   return (
-    <div className={className}>
+    <div>
       <dt className="text-muted-foreground text-xs">{label}</dt>
       <dd className="mt-0.5">{children}</dd>
     </div>
   );
 }
 
-/** Decorative: loading pages own a single live region, so a wall of skeletons
- *  does not announce "loading" once per placeholder. */
+/** Decorative: loading pages own one live region, not one per placeholder. */
 export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
@@ -373,12 +362,11 @@ const fieldBase = "w-full rounded border border-control bg-muted/30 text-sm tran
 
 export function Input({
   className = "",
-  size = "sm",
   ...props
-}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { size?: ControlSize }) {
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size">) {
   return (
     <input
-      className={cn(fieldBase, btnSize[size], "focus:border-foreground outline-none", className)}
+      className={cn(fieldBase, btnSize.sm, "focus:border-foreground outline-none", className)}
       {...props}
     />
   );

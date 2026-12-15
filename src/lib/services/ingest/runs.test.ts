@@ -13,7 +13,7 @@ vi.mock("@/db/schema", () => ({
   ingestRuns: { id: "id", userId: "user_id", finishedAt: "finished_at", startedAt: "started_at" },
 }));
 
-const { claimRun, finalizeRun, newStats, pruneOldRuns, reclaimStaleRuns } = await import("./runs");
+const { claimRun, finalizeRun, pruneOldRuns, reclaimStaleRuns } = await import("./runs");
 
 /** db.insert(..).values(..).onConflictDoNothing(..).returning(..) */
 function stubInsert(rows: { id: string }[]) {
@@ -23,18 +23,6 @@ function stubInsert(rows: { id: string }[]) {
   insert.mockReturnValue({ values: vi.fn().mockReturnValue({ onConflictDoNothing }) });
   return onConflictDoNothing;
 }
-
-describe("SyncStats", () => {
-  it("starts at zero with no error", () => {
-    expect(newStats()).toEqual({
-      fetched: 0,
-      inserted: 0,
-      analyzed: 0,
-      hasError: false,
-      error: null,
-    });
-  });
-});
 
 describe("claimRun", () => {
   beforeEach(() => {

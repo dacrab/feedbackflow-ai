@@ -4,8 +4,7 @@ import { and, eq, isNull, lt } from "drizzle-orm";
 import { db } from "@/db/client";
 import { ingestRuns } from "@/db/schema";
 
-/** Past this, a run still open was killed by the platform rather than still
- *  working: /api/sync caps maxDuration at 300s. */
+/** Past this an open run was killed by the platform (maxDuration is 300s). */
 const STALE_AFTER_MS = 10 * 60_000;
 
 /** Mutable: a run that dies partway is finalised with the counts it reached. */
@@ -17,14 +16,6 @@ export interface SyncStats {
   /** Why the run ended badly; shown verbatim in Settings. */
   error: string | null;
 }
-
-export const newStats = (): SyncStats => ({
-  fetched: 0,
-  inserted: 0,
-  analyzed: 0,
-  hasError: false,
-  error: null,
-});
 
 // Otherwise a killed invocation's unfinished row trips the index forever.
 export async function reclaimStaleRuns(userId: string) {
@@ -60,7 +51,6 @@ export async function finalizeRun(runId: string, stats: SyncStats, aborted: bool
   await db
     .update(ingestRuns)
     .set({
-      // A cancelled run stopped early, so it is not a successful one.
       ok: !(stats.hasError || aborted),
       error: aborted ? "cancelled" : stats.error,
       finishedAt: new Date(),

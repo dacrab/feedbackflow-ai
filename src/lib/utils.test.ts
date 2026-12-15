@@ -4,7 +4,6 @@ import {
   cn,
   formatDateUTC,
   handleActionError,
-  hoursAgo,
   sentimentColor,
   sevColor,
   sevLabel,
@@ -87,21 +86,6 @@ describe("timeAgo", () => {
   it("returns days ago", () => {
     vi.setSystemTime(new Date("2024-01-15T12:00:00.000Z"));
     expect(timeAgo("2024-01-10T12:00:00.000Z")).toBe("5d ago");
-  });
-});
-
-describe("hoursAgo", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
-  it("returns a Date exactly N hours ago", () => {
-    vi.setSystemTime(new Date("2024-01-10T12:00:00.000Z"));
-    expect(hoursAgo(2).toISOString()).toBe("2024-01-10T10:00:00.000Z");
-  });
-
-  it("handles 0 hours (now)", () => {
-    vi.setSystemTime(new Date("2024-01-10T12:00:00.000Z"));
-    expect(hoursAgo(0).toISOString()).toBe("2024-01-10T12:00:00.000Z");
   });
 });
 

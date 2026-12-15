@@ -13,13 +13,11 @@ export const dynamic = "force-dynamic";
 // the platform default — so 300 stays a literal here and in /api/sync.
 export const maxDuration = 300;
 
-// Leaves headroom under maxDuration so finalizeRun runs before the platform
-// kills the function.
+// Leaves headroom so finalizeRun runs before the platform kills the function.
 const CRON_HEADROOM_SEC = 20;
 const CRON_BUDGET_MS = (maxDuration - CRON_HEADROOM_SEC) * 1000;
 
-/** Settings only ever shows the latest run, so older rows are storage cost
- *  with no reader. */
+/** Settings only shows the latest run, so older rows have no reader. */
 const RUN_RETENTION_MS = 30 * DAY_MS;
 
 export async function GET(req: Request) {
@@ -39,8 +37,7 @@ export async function GET(req: Request) {
     runDigest(),
   ]);
 
-  // runIngest resolves even when individual tenants fail, so the fulfilled
-  // check alone would report a green run over a half-failed ingest.
+  // runIngest resolves even when tenants fail; fulfilled alone is not success.
   const ok =
     ingest.status === "fulfilled" &&
     ingest.value.ok &&

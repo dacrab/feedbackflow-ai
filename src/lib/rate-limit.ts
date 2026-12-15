@@ -35,9 +35,7 @@ export async function rateLimit(
     await sweepExpired();
   }
 
-  // One atomic upsert per key: a bucket past its window resets to 1/now,
-  // otherwise it increments in place, so concurrent callers cannot race past
-  // the cap.
+  // One atomic upsert: past-window buckets reset, others increment, no race past the cap.
   const [row] = await db
     .insert(rateLimits)
     .values({ key: identifier, windowStartedAt: now, count: 1 })

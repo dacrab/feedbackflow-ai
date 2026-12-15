@@ -36,8 +36,7 @@ export async function parseSSEStream(
     for (;;) {
       const { done, value } = await reader.read();
       if (done) {
-        // Flush the decoder and any event whose trailing blank line never
-        // arrived: the final `complete` frame lands here.
+        // Flush any final event whose trailing blank line never arrived.
         buffer += decoder.decode();
         for (const block of buffer.split("\n\n")) drain(block);
         return;

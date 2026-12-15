@@ -36,12 +36,6 @@ interface AnalyzeResult {
   highSeverity: Analysis[];
 }
 
-interface ItemOutcome {
-  analysis: Analysis | null;
-  /** Fail every remaining item too, so stop the pass. */
-  fatal: boolean;
-}
-
 /** Provider error text can embed the prompt, so the client gets a fixed reason. */
 function classify(err: unknown, itemId: string, onProgress: OnProgress): boolean {
   const throttled = err instanceof ThrottledError;
@@ -54,36 +48,6 @@ function classify(err: unknown, itemId: string, onProgress: OnProgress): boolean
   else if (fatal) reason = "provider rejected the request";
   onProgress("analysis_error", `failed: ${reason}`);
   return fatal;
-}
-
-interface AnalyzeContext {
-  userId: string;
-  llmOpts: LLMOptions;
-  onProgress: OnProgress;
-  signal: AbortSignal | undefined;
-}
-
-async function analyzeItem(
-  item: { id: string; rawContent: string },
-  ctx: AnalyzeContext,
-): Promise<ItemOutcome> {
-  const { userId, llmOpts, onProgress, signal } = ctx;
-  try {
-    const a = await analyzeFeedback({ text: item.rawContent, opts: llmOpts, userId, signal });
-    const row = {
-      sentiment: a.sentiment,
-      topics: a.topics,
-      severityScore: a.severity_score,
-      summary: a.summary,
-    };
-    await db
-      .insert(feedbackAnalyses)
-      .values({ userId, feedbackItemId: item.id, ...row })
-      .onConflictDoUpdate({ target: feedbackAnalyses.feedbackItemId, set: row });
-    return { analysis: a, fatal: false };
-  } catch (err) {
-    return { analysis: null, fatal: classify(err, item.id, onProgress) };
-  }
 }
 
 interface AnalyzeRequest {
@@ -100,7 +64,6 @@ export async function analyzeAndStore(
   const { userId, llmOpts, emit, signal } = req;
   const onProgress = emit ?? (() => undefined);
 
-  // Bail out once rather than repeating the same failure for every item.
   if (!llmOpts) {
     onProgress("analysis_error", "LLM not configured. Add it in Settings.");
     return { count: 0, hasError: true, highSeverity: [] };
@@ -114,16 +77,32 @@ export async function analyzeAndStore(
     if (signal?.aborted) break;
     onProgress("analyzing", `analyzing ${i + 1}/${items.length}...`);
 
-    const { analysis, fatal } = await analyzeItem(item, { userId, llmOpts, onProgress, signal });
-    if (analysis) {
+    try {
+      const analysis = await analyzeFeedback({
+        text: item.rawContent,
+        opts: llmOpts,
+        userId,
+        signal,
+      });
+      const row = {
+        sentiment: analysis.sentiment,
+        topics: analysis.topics,
+        severityScore: analysis.severity_score,
+        summary: analysis.summary,
+      };
+      await db
+        .insert(feedbackAnalyses)
+        .values({ userId, feedbackItemId: item.id, ...row })
+        .onConflictDoUpdate({ target: feedbackAnalyses.feedbackItemId, set: row });
       count++;
       onProgress("analysis_ok", `analyzed ${count}/${items.length}`);
       if (analysis.severity_score >= HIGH_SEVERITY_THRESHOLD) highSeverity.push(analysis);
-    }
-    // An exhausted quota or a rejected key fails every remaining item too.
-    if (fatal) {
-      hasError = true;
-      break;
+    } catch (err) {
+      // An exhausted quota or a rejected key fails every remaining item too.
+      if (classify(err, item.id, onProgress)) {
+        hasError = true;
+        break;
+      }
     }
   }
 

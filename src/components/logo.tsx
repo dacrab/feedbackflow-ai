@@ -2,7 +2,7 @@ import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export function Logo({ className = "h-7 w-7" }: { className?: string }) {
+export function Logo({ className = "h-7 w-7" }: { className?: string | undefined }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <rect width="32" height="32" rx="4" className="fill-foreground" />
@@ -32,7 +32,7 @@ export function Brand({
 }) {
   const inner = (
     <>
-      <Logo {...(logoClassName ? { className: logoClassName } : {})} />
+      <Logo className={logoClassName} />
       {label && <span>{label}</span>}
     </>
   );

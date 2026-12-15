@@ -30,7 +30,6 @@ export async function addSource(repoRaw: string, token?: string) {
   const source = await insertSource(userId, repo, ghToken);
 
   after(() => {
-    // Detached ingest of just this source; cron covers the rest.
     runIngest({ userId, sourceId: source.id, maxItems: INGEST_MAX_ITEMS }).catch((e) =>
       captureException(e),
     );
@@ -38,8 +37,7 @@ export async function addSource(repoRaw: string, token?: string) {
   revalidatePath("/settings");
 }
 
-/** The unique index on (user_id, repo) is the real guard against duplicates: a
- *  concurrent double-submit becomes a violation, not a second row. */
+/** The unique index is the real duplicate guard: a double-submit conflicts. */
 async function insertSource(userId: string, repo: string, token: string | undefined) {
   try {
     const [row] = await db
@@ -82,15 +80,12 @@ export async function deleteSource(id: string) {
   if (!source) return;
   const repo = GitHubSourceConfigSchema.parse(source.config).repo;
 
-  // Items are keyed `${repo}#${issueId}`, so the prefix identifies exactly this
-  // source's rows; without this a removed repo lives on in the inbox and
-  // dashboard. feedback_analyses cascades from feedback_items.
+  // Items are keyed `${repo}#${issueId}`; analyses cascade from feedback_items.
   await db.transaction(async (tx) => {
     await tx.delete(feedbackItems).where(
       and(
         eq(feedbackItems.userId, userId),
-        // escapeLike so a repo name containing `_` or `%` cannot match (and
-        // delete) another source's items.
+        // escapeLike so `_` or `%` in a repo name cannot match another source.
         sql`${feedbackItems.externalId} LIKE ${`${escapeLike(repo)}#%`} ESCAPE '\\'`,
       ),
     );

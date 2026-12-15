@@ -16,8 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Stamped per request by the CSP middleware in src/proxy.ts. Spread only when
-  // present: passing `nonce: undefined` would violate exactOptionalPropertyTypes.
+  // Stamped by src/proxy.ts; omit rather than pass undefined for exactOptionalPropertyTypes.
   const nonce = (await headers()).get("x-nonce");
   const nonceProp = nonce ? { nonce } : {};
 

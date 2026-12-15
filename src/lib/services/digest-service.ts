@@ -6,7 +6,6 @@ import { db } from "@/db/client";
 import { userNotifications } from "@/db/schema";
 import { DIGEST_WINDOW_HOURS } from "@/lib/constants";
 import { sendDailyDigest } from "@/lib/services/notification-service";
-import { hoursAgo } from "@/lib/utils";
 
 // Bounded batches: an unbounded fan-out is thousands of concurrent Neon
 // requests on one cron hit.
@@ -19,7 +18,7 @@ interface DigestResult {
 }
 
 export async function runDigest(): Promise<DigestResult> {
-  const since = hoursAgo(DIGEST_WINDOW_HOURS);
+  const since = new Date(Date.now() - DIGEST_WINDOW_HOURS * 60 * 60 * 1000);
   const userIds = await db
     .selectDistinct({ userId: userNotifications.userId })
     .from(userNotifications)
