@@ -34,7 +34,7 @@ jobs:
       # Runs before typecheck: `next build` generates next-env.d.ts and
       # .next/types, without which tsc has no Next ambient types.
       - name: Build
-        run: doppler run -- bun run build
+        run: bun run build
 
       - name: Typecheck
         run: bun run typecheck
