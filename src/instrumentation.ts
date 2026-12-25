@@ -8,6 +8,9 @@ export function register() {
       dsn: process.env["SENTRY_DSN"],
       environment: process.env["VERCEL_ENV"] || process.env["NODE_ENV"] || "development",
       tracesSampleRate: 0.1,
+      // Unauthenticated requests are redirected to login; not application errors.
+      beforeSend: (event) =>
+        event.exception?.values?.some((value) => value.type === "UnauthorizedError") ? null : event,
     });
   }
 }
