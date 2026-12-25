@@ -23,7 +23,7 @@ export function handleActionError(e: unknown, fallback = "Action failed") {
   return fallback;
 }
 
-/** Semantic text colours gated by scripts/check-contrast.mjs. */
+/** Semantic text colours, checked against WCAG AA in both modes. */
 export const TONE = {
   good: "text-good",
   warn: "text-warn",

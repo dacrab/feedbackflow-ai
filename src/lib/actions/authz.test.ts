@@ -19,7 +19,7 @@ let genericError = false;
 let sourceMissing = false;
 
 vi.mock("@/db/client", () => {
-  const db = drizzle(async (sql: string, params: unknown[]) => {
+  const executor = async (sql: string, params: unknown[]) => {
     captured.push({ sql, params });
     const isSourceInsert = /insert into "user_sources"/.test(sql);
     if (isSourceInsert && uniqueViolation) {
@@ -36,10 +36,19 @@ vi.mock("@/db/client", () => {
       return { rows: [{ id: "11111111-1111-4111-8111-111111111111" }] };
     }
     return { rows: [] };
+  };
+  const db = drizzle(executor);
+  // pg-proxy has no batch; run each built statement through the same executor.
+  // No transaction stub on purpose: neon-http does not support db.transaction().
+  Object.assign(db, {
+    batch: async (queries: { toSQL: () => { sql: string; params: unknown[] } }[]) => {
+      for (const query of queries) {
+        const { sql, params } = query.toSQL();
+        await executor(sql, params);
+      }
+      return [];
+    },
   });
-  // pg-proxy cannot run transactions. Inline the body so its statements are
-  // still really built and captured.
-  Object.assign(db, { transaction: (fn: (tx: unknown) => unknown) => fn(db) });
   return { db };
 });
 
@@ -84,7 +93,7 @@ describe("sources", () => {
   });
 
   it("rejects a malformed repo before touching the database", async () => {
-    for (const bad of ["no-slash", "a/b/c", "/leading", "spaces in/name"]) {
+    for (const bad of ["no-slash", "a/b/c", "/leading", "spaces in/name", "owner/..", "../repo"]) {
       await expect(sources.addSource(bad)).rejects.toThrow();
     }
     expect(captured).toHaveLength(0);
@@ -225,10 +234,12 @@ describe("tenant isolation", () => {
 
   it("deleteSource takes the source's feedback with it", async () => {
     await sources.deleteSource(IDS[0] as string);
-    // Deleting a source must not leave its items orphaned in the inbox.
+    // Both deletes must reach the database; neon-http's db.transaction() would throw.
+    expect(statements().filter((s) => s.startsWith("delete"))).toHaveLength(2);
     expect(statements().some((s) => s.includes("delete") && s.includes("feedback_items"))).toBe(
       true,
     );
+    expect(statements().some((s) => s.includes("delete") && s.includes("user_sources"))).toBe(true);
   });
 });
 

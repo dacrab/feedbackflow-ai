@@ -15,6 +15,13 @@
       "when": 1797370706183,
       "tag": "0001_condemned_lionheart",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798128505450,
+      "tag": "0002_orange_hawkeye",
+      "breakpoints": true
     }
   ]
 }

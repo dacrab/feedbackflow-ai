@@ -56,7 +56,7 @@ describe("reclaimStaleRuns", () => {
 
 describe("pruneOldRuns", () => {
   it("deletes runs older than the retention window", async () => {
-    await pruneOldRuns(86_400_000);
+    await pruneOldRuns();
 
     expect(del).toHaveBeenCalledOnce();
     expect(deleteWhere).toHaveBeenCalledOnce();

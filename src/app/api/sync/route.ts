@@ -37,12 +37,14 @@ export async function POST(req: Request) {
 
       try {
         send("fetching", "connecting...");
-        const { fetched, inserted, analyzed } = await runIngest({
+        const { ok, fetched, inserted, analyzed } = await runIngest({
           onProgress: (stage, message) => send(stage, message),
           signal: abortCtrl.signal,
           userId,
         });
-        if (!abortCtrl.signal.aborted) {
+        // runIngest already emitted an "error" stage for failed/skipped tenants;
+        // sending "complete" too would show both a failure and a success toast.
+        if (ok && !abortCtrl.signal.aborted) {
           send("complete", `done — ${fetched} fetched, ${inserted} new, ${analyzed} analyzed`);
         }
       } catch (err) {
@@ -50,7 +52,11 @@ export async function POST(req: Request) {
         // Upstream/DB text can leak internals, and React strips it in production.
         send("error", SYNC_FAILED_MESSAGE);
       } finally {
-        ctrl.close();
+        try {
+          ctrl.close();
+        } catch {
+          /* stream already closed by the client */
+        }
       }
     },
   });

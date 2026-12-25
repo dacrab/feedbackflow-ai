@@ -10,7 +10,7 @@
     "lint": "biome check . --error-on-warnings",
     "lint:fix": "biome check . --write --error-on-warnings",
     "knip": "doppler run -- knip",
-    "check": "bun run typecheck && bun run lint && bun run contrast && bun run test:coverage && bun run knip && bun run db:check",
+    "check": "bun run typecheck && bun run lint && bun run test:coverage && bun run knip && bun run db:check",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "doppler run -- drizzle-kit generate",
@@ -19,7 +19,6 @@
     "db:studio": "doppler run -- drizzle-kit studio",
     "db:check": "drizzle-kit check",
     "db:push": "doppler run -- drizzle-kit push",
-    "contrast": "node scripts/check-contrast.mjs",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {

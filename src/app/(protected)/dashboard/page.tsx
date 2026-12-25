@@ -1,5 +1,3 @@
-import "server-only";
-
 import type { Metadata } from "next";
 import { Card, MetricCard, PageHeader } from "@/components/ui/ui";
 import { requireAuth } from "@/lib/api";

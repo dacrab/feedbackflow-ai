@@ -119,4 +119,33 @@ describe("fetchGithubIssues", () => {
     // MAX_RETRIES is 3: a retry loop would make 4 calls.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("retries a 403 primary rate limit", async () => {
+    vi.useRealTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        headers: new Headers({ "x-ratelimit-remaining": "0" }),
+      })
+      .mockResolvedValueOnce({ ok: true, json: async () => [issue(1)] });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const issues = await fetchGithubIssues("acme/repo");
+    expect(issues.map((i) => i.id)).toEqual([1]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  }, 15_000);
+
+  it("does not retry a 403 forbidden repo", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: false,
+      status: 403,
+      headers: new Headers(),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchGithubIssues("acme/private")).rejects.toThrow("403 forbidden");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

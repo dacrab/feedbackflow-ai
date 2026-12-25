@@ -12,18 +12,24 @@ interface SessionProfile {
 
 const columns = { id: user.id, email: user.email, name: user.name };
 
-/** Mirrors the Neon Auth account into the app user row. Insert-or-read avoids
- *  churning a dead tuple on every session lookup; a conflict falls back to select. */
+/** Mirrors the Neon Auth account into the app user row. Reads first so the
+ *  common signed-in case is one round trip and a read-only query. */
 export async function ensureUserProfile(input: SessionProfile): Promise<SessionProfile> {
+  const selectById = () => db.select(columns).from(user).where(eq(user.id, input.id)).limit(1);
+
+  const [existing] = await selectById();
+  if (existing) return existing;
+
   const email = input.email.trim().toLowerCase();
-  const [row] = await db
+  const [created] = await db
     .insert(user)
     .values({ id: input.id, email, name: input.name || (email.split("@")[0] ?? "") })
     .onConflictDoNothing({ target: user.id })
     .returning(columns);
-  if (row) return row;
+  if (created) return created;
 
-  const [existing] = await db.select(columns).from(user).where(eq(user.id, input.id)).limit(1);
-  if (!existing) throw new Error("could not provision the account");
-  return existing;
+  // A concurrent first request inserted the row between the select and insert.
+  const [row] = await selectById();
+  if (!row) throw new Error("could not provision the account");
+  return row;
 }

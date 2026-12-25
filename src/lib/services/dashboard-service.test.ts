@@ -16,8 +16,8 @@ vi.mock("@/db/client", () => {
     captured.push({ sql, params });
     if (sql.includes("FILTER (WHERE")) return { rows: summary };
     if (sql.includes('group by "feedback_analyses"."severity_score"')) return { rows: severity };
-    if (sql.includes('"feedback_trend"')) return { rows: trend };
-    if (sql.includes('"feedback_topics"')) return { rows: topics };
+    if (sql.includes("jsonb_array_elements_text")) return { rows: topics };
+    if (sql.includes("DATE(")) return { rows: trend };
     return { rows: [] };
   });
   return { db };
@@ -43,8 +43,8 @@ describe("getDashboard", () => {
       [5, 1],
     ];
     trend = [
-      ["2024-06-01", 4, 2],
-      ["2024-06-02", 6, 2],
+      ["2024-06-01", 4],
+      ["2024-06-02", 6],
     ];
     topics = [
       ["billing", 5],

@@ -45,14 +45,14 @@ beforeEach(() => {
 });
 
 describe("ensureUserProfile", () => {
-  it("returns the existing row when the insert conflicts", async () => {
-    insertResults.push([]);
+  it("returns the existing row without writing", async () => {
     selectResults.push([aliceRow]);
     await expect(ensureUserProfile(alice)).resolves.toEqual(aliceRow);
-    expect(insertValues).toHaveBeenCalledWith(aliceRow);
+    expect(insertValues).not.toHaveBeenCalled();
   });
 
   it("inserts a lowercased, trimmed profile for a new account", async () => {
+    selectResults.push([]);
     insertResults.push([aliceRow]);
     await expect(ensureUserProfile({ ...alice, email: "  Alice@Example.com  " })).resolves.toEqual(
       aliceRow,
@@ -61,6 +61,7 @@ describe("ensureUserProfile", () => {
   });
 
   it("does not adopt a different account that already owns the email", async () => {
+    selectResults.push([]);
     insertResults.push([{ id: "auth_2", email: "alice@example.com", name: "Alice" }]);
     await expect(ensureUserProfile({ ...alice, id: "auth_2" })).resolves.toMatchObject({
       id: "auth_2",
@@ -68,6 +69,7 @@ describe("ensureUserProfile", () => {
   });
 
   it("falls back to the email local part when the provider sends no name", async () => {
+    selectResults.push([]);
     insertResults.push([{ id: "auth_2", email: "bob@example.com", name: "bob" }]);
     await ensureUserProfile({ id: "auth_2", email: "bob@example.com", name: "" });
     expect(insertValues).toHaveBeenCalledWith({
@@ -77,9 +79,15 @@ describe("ensureUserProfile", () => {
     });
   });
 
-  it("throws when neither the insert nor the follow-up select finds a row", async () => {
+  it("re-reads after a concurrent first-request insert", async () => {
+    selectResults.push([], [aliceRow]);
     insertResults.push([]);
-    selectResults.push([]);
+    await expect(ensureUserProfile(alice)).resolves.toEqual(aliceRow);
+  });
+
+  it("throws when neither the insert nor the follow-up select finds a row", async () => {
+    selectResults.push([], []);
+    insertResults.push([]);
     await expect(ensureUserProfile(alice)).rejects.toThrow(/could not provision/);
   });
 });

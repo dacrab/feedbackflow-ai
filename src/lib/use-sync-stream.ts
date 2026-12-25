@@ -48,7 +48,7 @@ export function useSyncStream() {
     abortRef.current?.abort();
     abortRef.current = null;
     setSyncing(false);
-    push("cancelled", false);
+    push("cancelled");
   }, [push]);
 
   const start = useCallback(async () => {
@@ -73,8 +73,10 @@ export function useSyncStream() {
       push("sync failed", false);
     } finally {
       // Only release state this run owns, so a late run cannot undo a newer one.
-      if (abortRef.current === ctrl) abortRef.current = null;
-      setSyncing(false);
+      if (abortRef.current === ctrl) {
+        abortRef.current = null;
+        setSyncing(false);
+      }
     }
   }, [push]);
 

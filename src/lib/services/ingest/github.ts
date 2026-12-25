@@ -22,8 +22,9 @@ const IssueSchema = z.object({
 });
 type GithubIssue = z.infer<typeof IssueSchema>;
 
-// Never succeeds on retry (revoked token, deleted repo, bad path). 429 does.
-const FATAL_ERROR = /GitHub fetch failed: (401|403|404|422)/;
+// Never succeeds on retry (revoked token, deleted repo, forbidden repo).
+// GitHub's rate limiting also returns 403, distinguished by its headers below.
+const FATAL_ERROR = /GitHub fetch failed: (401|403 forbidden|404|422)/;
 
 async function fetchPage(repo: string, page: number, token?: string): Promise<GithubIssue[]> {
   const url = `https://api.github.com/repos/${repo}/issues?state=open&per_page=${PER_PAGE}&page=${page}&sort=updated&direction=desc`;
@@ -37,7 +38,17 @@ async function fetchPage(repo: string, page: number, token?: string): Promise<Gi
     next: { revalidate: 0 },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error(`GitHub fetch failed: ${res.status}`);
+  if (!res.ok) {
+    // Primary rate limit sets x-ratelimit-remaining: 0; secondary sets retry-after.
+    if (
+      res.status === 403 &&
+      !res.headers.has("retry-after") &&
+      res.headers.get("x-ratelimit-remaining") !== "0"
+    ) {
+      throw new Error("GitHub fetch failed: 403 forbidden");
+    }
+    throw new Error(`GitHub fetch failed: ${res.status}`);
+  }
   // A schema failure throws like a fetch failure, so API drift retries.
   return z.array(IssueSchema).parse(await res.json());
 }

@@ -21,11 +21,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
     run(async () => {
       const { error } = isSignup
-        ? await authClient.signUp.email({
-            email,
-            password,
-            name: name || (email.split("@")[0] ?? ""),
-          })
+        ? await authClient.signUp.email({ email, password, name })
         : await authClient.signIn.email({ email, password });
       if (error) throw new Error(error.message ?? "authentication failed");
       globalThis.location.assign(AFTER_AUTH_PATH);

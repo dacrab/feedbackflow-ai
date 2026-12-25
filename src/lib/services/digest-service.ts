@@ -40,6 +40,7 @@ export async function runDigest(): Promise<DigestResult> {
       }
       totals.total += result.value.total;
       totals.high += result.value.high;
+      totals.failed += result.value.failed;
     }
   }
 

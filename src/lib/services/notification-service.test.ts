@@ -95,7 +95,8 @@ describe("notifyHighSeverityFeedback", () => {
     await notifyHighSeverityFeedback("me", [analysis(3)]);
 
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toContain("High severity (3/5)");
+    expect(sent[0]).toContain("High severity feedback");
+    expect(sent[0]).toContain("[sev 3/5]");
   });
 
   it("falls back to the default threshold for a webhook without one", async () => {
@@ -107,12 +108,22 @@ describe("notifyHighSeverityFeedback", () => {
     expect(sent).toHaveLength(0);
   });
 
-  it("escapes the attacker-authored summary", async () => {
+  it("escapes the attacker-authored summary, including newlines", async () => {
     hookRows = [["a", {}]];
 
-    await notifyHighSeverityFeedback("me", [analysis(5, "<@here> & <b> boom")]);
+    await notifyHighSeverityFeedback("me", [analysis(5, "<@here> & <b> boom\n• fake item")]);
 
-    expect(sent[0]).toContain("&lt;@here&gt; &amp; &lt;b&gt; boom");
+    expect(sent[0]).toContain("&lt;@here&gt; &amp; &lt;b&gt; boom • fake item");
+  });
+
+  it("sends one message per webhook rather than one per item", async () => {
+    hookRows = [["a", {}]];
+
+    await notifyHighSeverityFeedback("me", [analysis(5), analysis(4)]);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("[sev 5/5]");
+    expect(sent[0]).toContain("[sev 4/5]");
   });
 
   it("reports a non-ok response without throwing", async () => {
@@ -140,7 +151,7 @@ describe("sendDailyDigest", () => {
 
     const r = await sendDailyDigest("me", new Date());
 
-    expect(r).toEqual({ total: 7, high: 0 });
+    expect(r).toEqual({ total: 7, high: 0, failed: 0 });
     expect(sent).toHaveLength(0);
   });
 
@@ -149,7 +160,7 @@ describe("sendDailyDigest", () => {
 
     const r = await sendDailyDigest("me", new Date());
 
-    expect(r).toEqual({ total: 0, high: 0 });
+    expect(r).toEqual({ total: 0, high: 0, failed: 0 });
   });
 
   it("summarises the top high-severity items and sends them", async () => {
@@ -162,10 +173,20 @@ describe("sendDailyDigest", () => {
 
     const r = await sendDailyDigest("me", new Date());
 
-    expect(r).toEqual({ total: 12, high: 2 });
+    expect(r).toEqual({ total: 12, high: 2, failed: 0 });
     expect(sent[0]).toContain("Daily Digest");
     expect(sent[0]).toContain("[sev 5] bad thing");
     expect(sent[0]).toContain("[sev 4] worse");
+  });
+
+  it("counts failed Slack deliveries", async () => {
+    hookRows = [["a", {}]];
+    topRows = [["bad thing", 5]];
+    fetchMock.mockResolvedValue({ ok: false, status: 500 });
+
+    const r = await sendDailyDigest("me", new Date());
+
+    expect(r).toEqual({ total: 0, high: 1, failed: 1 });
   });
 
   it("truncates an oversized digest under the Slack limit", async () => {

@@ -13,10 +13,14 @@ interface WebhookEntry {
   minSeverity: number;
 }
 
-// Slack mrkdwn treats & < > as control characters, so issue text (public,
-// attacker-authored) could inject @mentions or links without this.
+// Slack mrkdwn treats & < > as control characters, and newlines would let
+// attacker-authored issue text inject extra lines or bullets into the payload.
 function slackEscape(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/[\r\n]+/g, " ");
 }
 
 // One digest is a summary; extra rows only bloat the payload.
@@ -28,7 +32,13 @@ const TRUNCATED_SUFFIX = "\n…truncated";
 // A stalled webhook would otherwise hold the cron request open past its budget.
 const SLACK_TIMEOUT_MS = 10_000;
 
-async function notifySlack(text: string, url: string) {
+function slackText(body: string): string {
+  return body.length > SLACK_MAX_TEXT
+    ? `${body.slice(0, SLACK_MAX_TEXT - TRUNCATED_SUFFIX.length)}${TRUNCATED_SUFFIX}`
+    : body;
+}
+
+async function notifySlack(text: string, url: string): Promise<boolean> {
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -36,14 +46,17 @@ async function notifySlack(text: string, url: string) {
       // network, or downgrade to http.
       redirect: "manual",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text: slackText(text) }),
       signal: AbortSignal.timeout(SLACK_TIMEOUT_MS),
     });
     if (!res.ok) {
       Sentry.captureMessage(`Slack notify failed: ${res.status}`, { level: "warning" });
+      return false;
     }
+    return true;
   } catch (e) {
     Sentry.captureException(e, { extra: { context: "slack-notify" } });
+    return false;
   }
 }
 
@@ -65,7 +78,7 @@ async function getWebhooks(userId: string): Promise<WebhookEntry[]> {
   });
 }
 
-// One webhook query + decrypt for the whole batch, not one per item.
+// One webhook query + one POST per webhook, not one POST per item.
 export async function notifyHighSeverityFeedback(
   userId: string,
   analyses: readonly Analysis[],
@@ -75,11 +88,12 @@ export async function notifyHighSeverityFeedback(
   if (webhooks.length === 0) return;
 
   await Promise.all(
-    analyses.flatMap((a) => {
-      const msg = `🚨 High severity (${a.severity_score}/${MAX_SEVERITY}): ${slackEscape(a.summary)}`;
-      return webhooks
-        .filter((w) => a.severity_score >= w.minSeverity)
-        .map((w) => notifySlack(msg, w.url));
+    webhooks.map(async (w) => {
+      const lines = analyses
+        .filter((a) => a.severity_score >= w.minSeverity)
+        .map((a) => `• [sev ${a.severity_score}/${MAX_SEVERITY}] ${slackEscape(a.summary)}`);
+      if (lines.length === 0) return;
+      await notifySlack(`High severity feedback\n${lines.join("\n")}`, w.url);
     }),
   );
 }
@@ -87,7 +101,7 @@ export async function notifyHighSeverityFeedback(
 export async function sendDailyDigest(
   userId: string,
   since: Date,
-): Promise<{ total: number; high: number }> {
+): Promise<{ total: number; high: number; failed: number }> {
   const [topRows, webhooks, [countRow]] = await Promise.all([
     db
       .select({
@@ -114,18 +128,13 @@ export async function sendDailyDigest(
   const total = countRow?.count ?? 0;
 
   // Nothing to notify about, but the caller still counts what was in window.
-  if (topRows.length === 0 || webhooks.length === 0) return { total, high: 0 };
+  if (topRows.length === 0 || webhooks.length === 0) return { total, high: 0, failed: 0 };
 
   const body = [
-    `🔥 *Daily Digest* — ${total} items in last ${DIGEST_WINDOW_HOURS}h, top ${topRows.length} high severity`,
+    `*Daily Digest* — ${total} items in last ${DIGEST_WINDOW_HOURS}h, top ${topRows.length} high severity`,
     ...topRows.map((a) => `• [sev ${a.severityScore}] ${slackEscape(a.summary)}`),
   ].join("\n");
-  const text =
-    body.length > SLACK_MAX_TEXT
-      ? `${body.slice(0, SLACK_MAX_TEXT - TRUNCATED_SUFFIX.length)}${TRUNCATED_SUFFIX}`
-      : body;
 
-  await Promise.all(webhooks.map(({ url }) => notifySlack(text, url)));
-
-  return { total, high: topRows.length };
+  const results = await Promise.all(webhooks.map(({ url }) => notifySlack(body, url)));
+  return { total, high: topRows.length, failed: results.filter((ok) => !ok).length };
 }

@@ -2,11 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const insertMock = vi.fn();
-const deleteMock = vi.fn();
 const capturedValues: unknown[] = [];
 
 vi.mock("@/db/client", () => ({
-  db: { insert: insertMock, delete: deleteMock },
+  db: { insert: insertMock },
 }));
 
 vi.mock("@/db/schema", () => ({
@@ -21,14 +20,12 @@ function mockDbCount(count: number) {
       return { onConflictDoUpdate: () => ({ returning: async () => [{ count }] }) };
     },
   });
-  deleteMock.mockReturnValue({ where: () => {} });
 }
 
 const { rateLimit } = await import("./rate-limit");
 
 describe("rateLimit", () => {
   beforeEach(() => {
-    vi.spyOn(Math, "random").mockReturnValue(1);
     mockDbCount(1);
   });
   afterEach(() => {
@@ -60,16 +57,5 @@ describe("rateLimit", () => {
     await rateLimit("user-1", { maxRequests: 5, windowMs: 2000 });
     expect(capturedValues[0]).toMatchObject({ key: "user-1", count: 1 });
     expect((capturedValues[0] as { windowStartedAt: Date }).windowStartedAt).toBeInstanceOf(Date);
-  });
-
-  it("deletes stale rows on occasional cleanup", async () => {
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    await rateLimit("k", { maxRequests: 1, windowMs: 1000 });
-    expect(deleteMock).toHaveBeenCalledOnce();
-  });
-
-  it("skips cleanup most of the time", async () => {
-    await rateLimit("k", { maxRequests: 1, windowMs: 1000 });
-    expect(deleteMock).not.toHaveBeenCalled();
   });
 });

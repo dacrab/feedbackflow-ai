@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -8,7 +8,6 @@ import {
   jsonb,
   pgEnum,
   pgTable,
-  pgView,
   text,
   timestamp,
   unique,
@@ -213,41 +212,4 @@ export const rateLimits = pgTable(
     count: integer("count").notNull(),
   },
   (t) => [index("rate_limits_window_idx").on(t.windowStartedAt)],
-);
-
-// Analytics bucket on when the feedback was filed, not on when we scraped it:
-// backfilling a repo with a year of issues must not render as a single spike.
-export const feedbackTrend = pgView("feedback_trend").as((qb) =>
-  qb
-    .select({
-      userId: feedbackItems.userId,
-      day: sql<Date>`DATE(${feedbackItems.originalTimestamp})`.as("day"),
-      cnt: sql<number>`COUNT(*)`.as("cnt"),
-      delta:
-        sql<number>`COUNT(*) - LAG(COUNT(*), 1, COUNT(*)) OVER (PARTITION BY ${feedbackItems.userId} ORDER BY DATE(${feedbackItems.originalTimestamp}))`.as(
-          "delta",
-        ),
-    })
-    .from(feedbackItems)
-    .innerJoin(feedbackAnalyses, eq(feedbackAnalyses.feedbackItemId, feedbackItems.id))
-    .groupBy(feedbackItems.userId, sql`DATE(${feedbackItems.originalTimestamp})`),
-);
-
-export const feedbackTopics = pgView("feedback_topics").as((qb) =>
-  qb
-    .select({
-      userId: feedbackItems.userId,
-      topic: sql<string>`t.topic`.as("topic"),
-      // Newest filing date in the bucket, so the dashboard can window this the
-      // same way as every other tile.
-      day: sql<Date>`MAX(DATE(${feedbackItems.originalTimestamp}))`.as("day"),
-      cnt: sql<number>`COUNT(*)`.as("cnt"),
-    })
-    .from(feedbackItems)
-    .innerJoin(feedbackAnalyses, eq(feedbackAnalyses.feedbackItemId, feedbackItems.id))
-    .innerJoin(
-      sql`LATERAL jsonb_array_elements_text(${feedbackAnalyses.topics}) AS t(topic)`,
-      sql`true`,
-    )
-    .groupBy(feedbackItems.userId, sql`t.topic`),
 );

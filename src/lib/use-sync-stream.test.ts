@@ -136,6 +136,7 @@ describe("useSyncStream", () => {
     });
 
     expect(result.current.logs.at(-1)?.msg).toBe("cancelled");
+    expect(result.current.logs.at(-1)?.ok).toBeUndefined();
     expect(result.current.syncing).toBe(false);
   });
 });

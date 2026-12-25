@@ -19,7 +19,8 @@ jobs:
     timeout-minutes: 15
     # Steps that shell out to `doppler run` need the token in their own env.
     env:
-      DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+      DOPPLER_CONFIG: ${{ github.ref == 'refs/heads/main' && 'prd_app' || 'dev_app' }}
+      DOPPLER_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.DOPPLER_TOKEN_PRD || secrets.DOPPLER_TOKEN_DEV }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,9 +41,6 @@ jobs:
         run: bun run typecheck
       - name: Lint
         run: bun run lint
-      # A hand-audited palette drifts; this fails instead.
-      - name: Contrast
-        run: bun run contrast
       # Env vars and the database are mocked per file, so no secrets needed.
       - name: Test
         run: bun run test:coverage

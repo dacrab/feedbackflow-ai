@@ -1,7 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
-import { rateLimitResponse, requireCron } from "@/lib/api";
-import { DAY_MS, RATE_LIMITS } from "@/lib/constants";
+import { requireCron } from "@/lib/api";
 import { sweepExpired } from "@/lib/rate-limit";
 import { runDigest } from "@/lib/services/digest-service";
 import { pruneOldRuns } from "@/lib/services/ingest/runs";
@@ -17,20 +16,12 @@ export const maxDuration = 300;
 const CRON_HEADROOM_SEC = 20;
 const CRON_BUDGET_MS = (maxDuration - CRON_HEADROOM_SEC) * 1000;
 
-/** Settings only shows the latest run, so older rows have no reader. */
-const RUN_RETENTION_MS = 30 * DAY_MS;
-
 export async function GET(req: Request) {
   const authError = requireCron(req);
   if (authError) return authError;
 
-  // Not keyed on IP: Vercel cron uses a rotating platform IP pool.
-  const rl = await rateLimitResponse("cron", RATE_LIMITS.cron);
-  if (rl) return rl;
-
-  // Deterministic eviction; the 1% sweep in rateLimit() needs traffic to fire.
   await sweepExpired();
-  await pruneOldRuns(RUN_RETENTION_MS);
+  await pruneOldRuns();
 
   const [ingest, digest] = await Promise.allSettled([
     runIngest({ signal: AbortSignal.timeout(CRON_BUDGET_MS) }),

@@ -6,9 +6,12 @@ import { MAX_SEARCH_TERM_LENGTH } from "@/lib/constants";
 import { getFeedbackItems } from "@/lib/services/feedback-service";
 import {
   FEEDBACK_STATUS_OPTIONS,
+  FeedbackStatusSchema,
   INBOX_SORT_OPTIONS,
   type InboxSort,
+  InboxSortSchema,
   SENTIMENT_OPTIONS,
+  SentimentSchema,
 } from "@/lib/types";
 import { InboxList } from "./inbox-list";
 
@@ -21,9 +24,6 @@ const SORT_LABELS: Record<InboxSort, string> = {
 };
 
 const textFilterSchema = z.string().max(MAX_SEARCH_TERM_LENGTH);
-const sentimentSchema = z.enum(SENTIMENT_OPTIONS);
-const statusSchema = z.enum(FEEDBACK_STATUS_OPTIONS);
-const sortSchema = z.enum(INBOX_SORT_OPTIONS);
 const pageSchema = z.coerce.number().int().min(1);
 
 const FILTER_KEYS = ["q", "sentiment", "status", "topic"] as const;
@@ -61,13 +61,13 @@ function parseInboxParams(raw: Record<string, string | string[] | undefined>) {
 
   const filters = {
     q: pick(textFilterSchema, raw["q"]),
-    sentiment: pick(sentimentSchema, raw["sentiment"]),
-    status: pick(statusSchema, raw["status"]),
+    sentiment: pick(SentimentSchema, raw["sentiment"]),
+    status: pick(FeedbackStatusSchema, raw["status"]),
     topic: pick(textFilterSchema, raw["topic"]),
   };
   return {
     filters,
-    sort: pick(sortSchema, raw["sort"]) ?? DEFAULT_SORT,
+    sort: pick(InboxSortSchema, raw["sort"]) ?? DEFAULT_SORT,
     page: pick(pageSchema, raw["page"]) ?? 1,
     hasFilters: FILTER_KEYS.some((key) => filters[key] !== undefined),
   };

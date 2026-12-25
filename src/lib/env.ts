@@ -33,9 +33,9 @@ const cronSchema = z.object({
   CRON_SECRET: z.string().min(1, "CRON_SECRET must not be empty").optional(),
 });
 
-function parse<T>(schema: z.ZodType<T>): T {
-  const result = schema.safeParse(process.env);
-  if (!result.success) throw new Error(result.error.issues[0]?.message ?? "invalid environment");
+export function parse<T>(schema: z.ZodType<T>, value: unknown = process.env): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new Error(result.error.issues[0]?.message ?? "invalid input");
   return result.data;
 }
 

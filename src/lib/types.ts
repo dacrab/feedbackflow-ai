@@ -15,21 +15,23 @@ export const TopicsSchema = z.array(z.string());
 
 export const SENTIMENT_OPTIONS = ["positive", "neutral", "negative"] as const;
 export type Sentiment = (typeof SENTIMENT_OPTIONS)[number];
+export const SentimentSchema = z.enum(SENTIMENT_OPTIONS);
 
 export const FEEDBACK_STATUS_OPTIONS = ["New", "Acknowledged", "Actioned"] as const;
 export type FeedbackStatus = (typeof FEEDBACK_STATUS_OPTIONS)[number];
+export const FeedbackStatusSchema = z.enum(FEEDBACK_STATUS_OPTIONS);
 
 export const INBOX_SORT_OPTIONS = ["created_desc", "severity_desc", "severity_asc"] as const;
 export type InboxSort = (typeof INBOX_SORT_OPTIONS)[number];
+export const InboxSortSchema = z.enum(INBOX_SORT_OPTIONS);
 
 export const LLMProviderSchema = z.enum(LLM_PROVIDER_IDS);
-export const FeedbackStatusSchema = z.enum(FEEDBACK_STATUS_OPTIONS);
 export const uuidSchema = z.uuid();
 
 /** Shape the LLM is asked to return. Single source of truth: the schema
  *  validates the model output, and every downstream type is inferred from it. */
 export const AnalysisSchema = z.object({
-  sentiment: z.enum(SENTIMENT_OPTIONS),
+  sentiment: SentimentSchema,
   topics: TopicsSchema.min(1).max(LLM_MAX_TOPICS),
   severity_score: z.number().int().min(1).max(MAX_SEVERITY),
   summary: z.string().min(5).max(200),

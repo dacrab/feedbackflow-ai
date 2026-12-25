@@ -10,18 +10,13 @@ export interface RateLimitConfig {
   windowMs: number;
 }
 
-const CLEANUP_P = 0.01;
-
 const MAX_WINDOW_MS = Math.max(...Object.values(RATE_LIMITS).map((config) => config.windowMs));
 
-async function deleteStale(cutoff: Date) {
-  await db.delete(rateLimits).where(lt(rateLimits.windowStartedAt, cutoff));
-}
-
-// Deterministic eviction; the 1% sweep in rateLimit() needs traffic to fire.
-// Both share one cutoff: a per-bucket cutoff would reset longer windows.
+/** Drops buckets older than the longest window; run from the daily cron. */
 export async function sweepExpired(): Promise<void> {
-  await deleteStale(new Date(Date.now() - MAX_WINDOW_MS));
+  await db
+    .delete(rateLimits)
+    .where(lt(rateLimits.windowStartedAt, new Date(Date.now() - MAX_WINDOW_MS)));
 }
 
 export async function rateLimit(
@@ -30,10 +25,6 @@ export async function rateLimit(
 ): Promise<boolean> {
   const now = new Date();
   const windowStart = new Date(now.getTime() - windowMs);
-
-  if (Math.random() < CLEANUP_P) {
-    await sweepExpired();
-  }
 
   // One atomic upsert: past-window buckets reset, others increment, no race past the cap.
   const [row] = await db

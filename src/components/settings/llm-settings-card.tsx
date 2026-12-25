@@ -18,8 +18,8 @@ import { isLLMProvider } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 
 const DEFAULT_PROVIDER = "openrouter";
-const defaultModelFor = (provider: LLMProvider) =>
-  LLM_PROVIDERS.find((p) => p.id === provider)?.defaultModel ?? "";
+const providerMetaFor = (provider: LLMProvider) => LLM_PROVIDERS.find((p) => p.id === provider);
+const defaultModelFor = (provider: LLMProvider) => providerMetaFor(provider)?.defaultModel ?? "";
 
 export function LLMSettingsCard({
   initialProvider,
@@ -39,7 +39,7 @@ export function LLMSettingsCard({
   const [editingKey, setEditingKey] = useState(!configured);
   const { run, pending } = useAction();
 
-  const providerMeta = LLM_PROVIDERS.find((p) => p.id === provider);
+  const providerMeta = providerMetaFor(provider);
   // `configured` is prop-derived and stale until revalidation, so editingKey drives the form.
   const showMasked = configured && !editingKey;
   const editingSavedKey = configured && editingKey;

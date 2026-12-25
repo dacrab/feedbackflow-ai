@@ -27,5 +27,4 @@ export const RATE_LIMITS = {
   action: { maxRequests: 20, windowMs: MINUTE_MS },
   llm: { maxRequests: 15, windowMs: MINUTE_MS },
   sync: { maxRequests: 5, windowMs: MINUTE_MS },
-  cron: { maxRequests: 10, windowMs: MINUTE_MS },
 } as const;

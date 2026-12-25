@@ -20,19 +20,19 @@ const { runDigest } = await import("./digest-service");
 beforeEach(() => {
   vi.clearAllMocks();
   userIds = [];
-  sendDailyDigest.mockResolvedValue({ total: 1, high: 0 });
+  sendDailyDigest.mockResolvedValue({ total: 1, high: 0, failed: 0 });
 });
 
 describe("runDigest", () => {
   it("sums the successful digests", async () => {
     userIds = [{ userId: "u1" }, { userId: "u2" }];
     sendDailyDigest.mockImplementation(async (id: string) =>
-      id === "u1" ? { total: 2, high: 1 } : { total: 3, high: 0 },
+      id === "u1" ? { total: 2, high: 1, failed: 0 } : { total: 3, high: 0, failed: 1 },
     );
 
     const result = await runDigest();
 
-    expect(result).toEqual({ total: 5, high: 1, failed: 0 });
+    expect(result).toEqual({ total: 5, high: 1, failed: 1 });
     expect(sendDailyDigest).toHaveBeenCalledTimes(2);
   });
 

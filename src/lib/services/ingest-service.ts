@@ -62,7 +62,9 @@ async function loadSources(options: RunIngestOptions): Promise<Map<string, Inges
   const byUser = new Map<string, IngestSourceRow[]>();
   for (const row of rows) {
     const source = { ...row, config: GitHubSourceConfigSchema.parse(row.config) };
-    byUser.set(row.userId, [...(byUser.get(row.userId) ?? []), source]);
+    const list = byUser.get(row.userId);
+    if (list) list.push(source);
+    else byUser.set(row.userId, [source]);
   }
   return byUser;
 }
