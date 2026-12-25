@@ -33,13 +33,15 @@ const SOURCES = [
 const selectWhere = vi.fn();
 const leftJoinWhere = vi.fn().mockResolvedValue([]);
 const updateSet = vi.fn().mockReturnValue({ where: vi.fn() });
+let existingRows: { externalId: string }[] = [];
 let insertedBatches: unknown[][] = [];
 const insertReturning = vi.fn(async () => insertedBatches.at(-1)?.map((_, i) => ({ id: `i${i}` })));
 vi.mock("@/db/client", () => ({
   db: {
-    select: () => ({
+    select: (selection?: Record<string, unknown>) => ({
       from: () => ({
-        where: selectWhere,
+        where: () =>
+          selection && "externalId" in selection ? Promise.resolve(existingRows) : selectWhere(),
         leftJoin: () => ({ where: leftJoinWhere }),
       }),
     }),
@@ -76,6 +78,7 @@ function stubTwoTenants() {
 describe("runIngest tenant isolation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    existingRows = [];
     stubTwoTenants();
   });
 
@@ -137,6 +140,7 @@ describe("runIngest tenant isolation", () => {
 describe("runIngest source filtering and storage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    existingRows = [];
     insertedBatches = [];
     stubTwoTenants();
     leftJoinWhere.mockResolvedValue([]);
@@ -156,6 +160,19 @@ describe("runIngest source filtering and storage", () => {
     expect(firstBatch[0]?.externalId).toBe("a/one#7");
     expect(firstBatch[0]?.rawContent).toContain("broken");
     expect(firstBatch[1]?.rawContent).toBe("no body\n\n");
+  });
+
+  it("does not re-insert issues that are already stored", async () => {
+    fetchGithubIssues.mockResolvedValue([
+      { id: 7, title: "broken", body: "details", created_at: "2024-01-01T00:00:00Z" },
+      { id: 8, title: "new", body: null, created_at: "2024-01-02T00:00:00Z" },
+    ]);
+    existingRows = [{ externalId: "a/one#7" }];
+
+    await runIngest();
+
+    const [firstBatch] = insertedBatches as [{ externalId: string }[]];
+    expect(firstBatch.map((r) => r.externalId)).toEqual(["a/one#8"]);
   });
 
   it("skips the unanalyzed query when nothing was fetched", async () => {

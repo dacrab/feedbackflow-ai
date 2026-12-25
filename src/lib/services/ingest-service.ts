@@ -87,11 +87,30 @@ async function storeIssues(
     originalTimestamp: new Date(issue.created_at),
   }));
 
-  const inserted =
+  const existing =
     rows.length > 0
       ? await db
+          .select({ externalId: feedbackItems.externalId })
+          .from(feedbackItems)
+          .where(
+            and(
+              eq(feedbackItems.userId, src.userId),
+              eq(feedbackItems.source, src.type),
+              inArray(
+                feedbackItems.externalId,
+                rows.map((r) => r.externalId),
+              ),
+            ),
+          )
+      : [];
+  const seen = new Set(existing.map((r) => r.externalId));
+  const fresh = rows.filter((r) => !seen.has(r.externalId));
+
+  const inserted =
+    fresh.length > 0
+      ? await db
           .insert(feedbackItems)
-          .values(rows)
+          .values(fresh)
           .onConflictDoNothing()
           .returning({ id: feedbackItems.id })
       : [];

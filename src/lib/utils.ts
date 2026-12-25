@@ -60,15 +60,16 @@ const SENTIMENT_COLOR: Record<Sentiment, string> = {
 
 export const sentimentColor = (sentiment: Sentiment) => SENTIMENT_COLOR[sentiment];
 
-export const formatDateUTC = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
-    timeZone: "UTC",
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  year: "numeric",
+  month: "short",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export const formatDateUTC = (iso: string) => DATE_FORMAT.format(new Date(iso));
 
 const MINUTE_SEC = 60;
 const HOUR_SEC = 60 * MINUTE_SEC;

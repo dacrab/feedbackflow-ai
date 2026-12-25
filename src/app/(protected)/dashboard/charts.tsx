@@ -55,12 +55,12 @@ export function TrendChart({ data }: { data: Datum[] }) {
   );
 }
 
-export function SentimentChart({ data }: { data: (Datum & { color: string })[] }) {
+export function SentimentChart({ data }: { data: (Datum & { fill: string })[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <PieChart>
         <Pie
-          data={data.map((e) => ({ ...e, fill: e.color }))}
+          data={data}
           cx="50%"
           cy="50%"
           innerRadius={60}

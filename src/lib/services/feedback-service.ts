@@ -30,6 +30,18 @@ const feedbackSelect = {
   status: feedbackAnalyses.status,
 } as const;
 
+// The list renders a one-line preview, so the query trims the body in SQL.
+const listSelect = {
+  ...feedbackSelect,
+  rawContent: sql<string>`left(${feedbackItems.rawContent}, ${PREVIEW_CONTENT_CHARS})`,
+} as const;
+
+function orderByFor(sort: InboxSort | undefined) {
+  if (sort === "severity_desc") return desc(feedbackAnalyses.severityScore);
+  if (sort === "severity_asc") return asc(feedbackAnalyses.severityScore);
+  return desc(feedbackItems.createdAt);
+}
+
 const feedbackDetailQuery = (userId: string, itemId: string) =>
   db
     .select(feedbackSelect)
@@ -96,37 +108,22 @@ export async function getFeedbackItems(
 ): Promise<{ items: FeedbackItemWithAnalysis[]; total: number }> {
   const { limit, offset, filters = {} } = options;
 
-  const page = db.$with("page").as(
-    db
-      .select(feedbackSelect)
-      .from(feedbackItems)
-      .innerJoin(feedbackAnalyses, eq(feedbackAnalyses.feedbackItemId, feedbackItems.id))
-      .where(and(...buildFilterConditions(filters, userId))),
-  );
-
-  // The list renders a one-line preview, so it does not need the full body.
-  const preview = {
-    id: page.id,
-    source: page.source,
-    rawContent: sql<string>`left(${page.rawContent}, ${PREVIEW_CONTENT_CHARS})`,
-    createdAt: page.createdAt,
-    sentiment: page.sentiment,
-    topics: page.topics,
-    severityScore: page.severityScore,
-    summary: page.summary,
-    status: page.status,
-  };
-
-  function orderByFor(sort: InboxSort | undefined) {
-    if (sort === "severity_desc") return desc(page.severityScore);
-    if (sort === "severity_asc") return asc(page.severityScore);
-    return desc(page.createdAt);
-  }
-  const orderBy = orderByFor(filters.sort);
+  const where = and(...buildFilterConditions(filters, userId));
 
   const [countRows, rows] = await Promise.all([
-    db.with(page).select({ total: sql<number>`count(*)::int` }).from(page),
-    db.with(page).select(preview).from(page).orderBy(orderBy).limit(limit).offset(offset),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(feedbackItems)
+      .innerJoin(feedbackAnalyses, eq(feedbackAnalyses.feedbackItemId, feedbackItems.id))
+      .where(where),
+    db
+      .select(listSelect)
+      .from(feedbackItems)
+      .innerJoin(feedbackAnalyses, eq(feedbackAnalyses.feedbackItemId, feedbackItems.id))
+      .where(where)
+      .orderBy(orderByFor(filters.sort))
+      .limit(limit)
+      .offset(offset),
   ]);
 
   return { items: rows.map(mapFeedbackRow), total: countRows[0]?.total ?? 0 };

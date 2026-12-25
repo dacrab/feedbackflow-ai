@@ -10,10 +10,10 @@ let detailRows: unknown[] = [];
 vi.mock("@/db/client", () => {
   const db = drizzle(async (sql: string, params: unknown[]) => {
     captured.push({ sql, params });
-    // Both the page and its total select from the `page` CTE.
-    if (sql.includes('from "page"')) {
-      return sql.includes("count(") ? { rows: countRows } : { rows: pageRows };
-    }
+    if (sql.includes("count(")) return { rows: countRows };
+    // The paginated list is the only query with an ORDER BY; the detail lookup
+    // has none.
+    if (sql.includes("order by")) return { rows: pageRows };
     return { rows: detailRows };
   });
   return { db };

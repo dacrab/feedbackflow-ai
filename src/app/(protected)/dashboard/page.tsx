@@ -29,9 +29,9 @@ export default async function DashboardPage() {
   const m = await getDashboard(userId);
 
   const sentimentData = [
-    { name: "positive", value: m.positive, color: "var(--color-chart-4)" },
-    { name: "neutral", value: m.neutral, color: "var(--color-muted-foreground)" },
-    { name: "negative", value: m.negative, color: "var(--color-chart-5)" },
+    { name: "positive", value: m.positive, fill: "var(--color-chart-4)" },
+    { name: "neutral", value: m.neutral, fill: "var(--color-muted-foreground)" },
+    { name: "negative", value: m.negative, fill: "var(--color-chart-5)" },
   ];
   const severityData = Array.from({ length: MAX_SEVERITY }, (_, i) => ({
     name: String(i + 1),
@@ -63,7 +63,7 @@ export default async function DashboardPage() {
             <div className="flex justify-center gap-4 text-xs">
               {sentimentData.map((s) => (
                 <div key={s.name} className="flex items-center gap-1.5">
-                  <div className="size-1.5 rounded-full" style={{ backgroundColor: s.color }} />
+                  <div className="size-1.5 rounded-full" style={{ backgroundColor: s.fill }} />
                   <span className="text-muted-foreground">{s.name}</span>
                 </div>
               ))}
